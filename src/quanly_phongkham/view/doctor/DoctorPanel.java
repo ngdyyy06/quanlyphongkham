@@ -1,9 +1,168 @@
 package quanly_phongkham.view.doctor;
 
+import java.sql.SQLException;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import javax.swing.JOptionPane;
+import javax.swing.SwingWorker;
+import javax.swing.table.DefaultTableModel;
+import quanly_phongkham.common.exception.ValidationException;
+import quanly_phongkham.model.doctor.Doctor;
+import quanly_phongkham.model.doctor.DoctorInput;
+import quanly_phongkham.service.doctor.DoctorService;
+
 public class DoctorPanel extends javax.swing.JPanel {
+    private final DoctorService doctorService = new DoctorService();
+    private List<Doctor> doctors = List.of();
+    private String selectedDoctorId;
+    private boolean updatingTable;
+    private boolean busy;
 
     public DoctorPanel() {
         initComponents();
+        if (!java.beans.Beans.isDesignTime()) {
+            tblDoctors.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+            tblDoctors.getSelectionModel().addListSelectionListener(event -> {
+                if (!event.getValueIsAdjusting() && !updatingTable) showSelectedDoctor();
+            });
+            txtDoctorsKeyword.addActionListener(this::btnSearchDoctorsActionPerformed);
+            updateButtons();
+            javax.swing.SwingUtilities.invokeLater(() -> loadDoctors("", null));
+        }
+    }
+
+    private DoctorInput readInput() {
+        return new DoctorInput(txtDoctorId.getText(), txtFullName.getText(),
+                txtDateOfBirth.getText(), cboGender.getSelectedIndex() <= 0
+                        ? null : String.valueOf(cboGender.getSelectedItem()),
+                txtPhoneNumber.getText(), txtEmail.getText(),
+                chkAcceptsAppointments.isSelected(), chkOnDuty.isSelected());
+    }
+
+    private void showSelectedDoctor() {
+        int row = tblDoctors.getSelectedRow();
+        if (row < 0) {
+            selectedDoctorId = null;
+            txtDoctorId.setEditable(true);
+            updateButtons();
+            return;
+        }
+        Doctor doctor = doctors.get(tblDoctors.convertRowIndexToModel(row));
+        selectedDoctorId = doctor.doctorId();
+        txtDoctorId.setText(doctor.doctorId());
+        txtDoctorId.setEditable(false);
+        txtFullName.setText(doctor.fullName());
+        txtDateOfBirth.setText(doctor.dateOfBirth() == null ? ""
+                : doctor.dateOfBirth().format(DateTimeFormatter.ofPattern("dd/MM/uuuu")));
+        cboGender.setSelectedIndex(0);
+        if (doctor.gender() != null) cboGender.setSelectedItem(doctor.gender());
+        txtPhoneNumber.setText(doctor.phoneNumber());
+        txtEmail.setText(doctor.email());
+        chkAcceptsAppointments.setSelected(doctor.acceptsAppointments());
+        chkOnDuty.setSelected(doctor.onDuty());
+        cboRating.setSelectedIndex(doctor.rating() == null ? 0 : doctor.rating());
+        updateButtons();
+    }
+
+    private void clearForm() {
+        tblDoctors.clearSelection();
+        selectedDoctorId = null;
+        txtDoctorId.setEditable(true);
+        txtDoctorId.setText("");
+        txtFullName.setText("");
+        txtDateOfBirth.setText("");
+        txtPhoneNumber.setText("");
+        txtEmail.setText("");
+        cboGender.setSelectedIndex(0);
+        cboRating.setSelectedIndex(0);
+        chkAcceptsAppointments.setSelected(true);
+        chkOnDuty.setSelected(false);
+        updateButtons();
+    }
+
+    private void updateButtons() {
+        btnSearchDoctors.setEnabled(!busy);
+        btnRefreshDoctors.setEnabled(!busy);
+        btnAddDoctor.setEnabled(!busy && selectedDoctorId == null);
+        btnEditDoctor.setEnabled(!busy && selectedDoctorId != null);
+        btnDeleteDoctor.setEnabled(!busy && selectedDoctorId != null);
+        btnSaveRating.setEnabled(!busy && selectedDoctorId != null);
+        tblDoctors.setEnabled(!busy);
+    }
+
+    private void loadDoctors(String keyword, String selectId) {
+        runTask(() -> doctorService.searchDoctors(keyword), records -> {
+            updatingTable = true;
+            try {
+                doctors = records;
+                DefaultTableModel model = (DefaultTableModel) tblDoctors.getModel();
+                model.setRowCount(0);
+                for (Doctor doctor : doctors) model.addRow(new Object[] {
+                    doctor.doctorId(), doctor.fullName(), doctor.phoneNumber(),
+                    doctor.acceptsAppointments() ? "Có" : "Không",
+                    doctor.onDuty() ? "Có" : "Không",
+                    doctor.rating() == null ? "Chưa đánh giá" : doctor.rating() + "/5"
+                });
+                clearForm();
+                if (selectId != null) {
+                    for (int row = 0; row < doctors.size(); row++) {
+                        if (selectId.equals(doctors.get(row).doctorId())) {
+                            int viewRow = tblDoctors.convertRowIndexToView(row);
+                            tblDoctors.setRowSelectionInterval(viewRow, viewRow);
+                            break;
+                        }
+                    }
+                }
+            } finally {
+                updatingTable = false;
+            }
+            showSelectedDoctor();
+            lblListStatus.setText(doctors.size() + " bác sĩ — Làm mới để nhập bác sĩ mới");
+        });
+    }
+
+    @FunctionalInterface
+    private interface DatabaseTask<T> { T execute() throws Exception; }
+
+    private <T> void runTask(DatabaseTask<T> task, java.util.function.Consumer<T> onSuccess) {
+        if (busy) return;
+        busy = true;
+        updateButtons();
+        lblListStatus.setText("Đang xử lý dữ liệu MySQL…");
+        new SwingWorker<T, Void>() {
+            @Override protected T doInBackground() throws Exception { return task.execute(); }
+            @Override protected void done() {
+                busy = false;
+                updateButtons();
+                try {
+                    onSuccess.accept(get());
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    showError(ex.getCause());
+                }
+            }
+        }.execute();
+    }
+
+    private void showError(Throwable error) {
+        String message = error instanceof SQLException
+                ? "Không thể xử lý dữ liệu MySQL. Kiểm tra MySQL trong XAMPP và cấu hình kết nối.\n"
+                    + error.getMessage() : error.getMessage();
+        lblListStatus.setText("Thao tác chưa hoàn tất");
+        JOptionPane.showMessageDialog(this, message, "Không thể lưu dữ liệu", JOptionPane.ERROR_MESSAGE);
+        if (error instanceof ValidationException validation) {
+            javax.swing.JComponent field = switch (validation.getField()) {
+                case "doctorId" -> txtDoctorId;
+                case "fullName" -> txtFullName;
+                case "dateOfBirth" -> txtDateOfBirth;
+                case "phoneNumber" -> txtPhoneNumber;
+                case "email" -> txtEmail;
+                case "rating" -> cboRating;
+                default -> txtFullName;
+            };
+            field.requestFocusInWindow();
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -509,27 +668,45 @@ public class DoctorPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnSearchDoctorsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchDoctorsActionPerformed
-        // TODO TV2: DoctorService.searchDoctors(String keyword)
+        loadDoctors(txtDoctorsKeyword.getText(), null);
     }//GEN-LAST:event_btnSearchDoctorsActionPerformed
 
     private void btnRefreshDoctorsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshDoctorsActionPerformed
-        // TODO TV2: DoctorService.getAllDoctors()
+        txtDoctorsKeyword.setText("");
+        loadDoctors("", null);
     }//GEN-LAST:event_btnRefreshDoctorsActionPerformed
 
     private void btnAddDoctorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddDoctorActionPerformed
-        // TODO TV2: DoctorService.createDoctor(DoctorInput input)
+        DoctorInput input = readInput();
+        runTask(() -> { doctorService.createDoctor(input); return input.doctorId().trim(); }, id -> {
+            txtDoctorsKeyword.setText("");
+            loadDoctors("", id);
+        });
     }//GEN-LAST:event_btnAddDoctorActionPerformed
 
     private void btnEditDoctorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditDoctorActionPerformed
-        // TODO TV2: DoctorService.updateDoctor(String originalDoctorId, DoctorInput input)
+        if (selectedDoctorId == null) return;
+        String id = selectedDoctorId;
+        DoctorInput input = readInput();
+        runTask(() -> { doctorService.updateDoctor(id, input); return id; },
+                savedId -> loadDoctors(txtDoctorsKeyword.getText(), savedId));
     }//GEN-LAST:event_btnEditDoctorActionPerformed
 
     private void btnDeleteDoctorActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteDoctorActionPerformed
-        // TODO TV2: DoctorService.deleteDoctor(String doctorId)
+        if (selectedDoctorId == null) return;
+        String id = selectedDoctorId;
+        if (JOptionPane.showConfirmDialog(this, "Xóa bác sĩ " + id + "?", "Xác nhận xóa",
+                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        runTask(() -> { doctorService.deleteDoctor(id); return id; },
+                deletedId -> loadDoctors(txtDoctorsKeyword.getText(), null));
     }//GEN-LAST:event_btnDeleteDoctorActionPerformed
 
     private void btnSaveRatingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveRatingActionPerformed
-        // TODO TV2: DoctorService.updateDoctorRating(String doctorId, Integer rating)
+        if (selectedDoctorId == null) return;
+        String id = selectedDoctorId;
+        Integer rating = cboRating.getSelectedIndex() == 0 ? null : cboRating.getSelectedIndex();
+        runTask(() -> { doctorService.updateDoctorRating(id, rating); return id; },
+                savedId -> loadDoctors(txtDoctorsKeyword.getText(), savedId));
     }//GEN-LAST:event_btnSaveRatingActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
