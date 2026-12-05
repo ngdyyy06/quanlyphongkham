@@ -1,12 +1,138 @@
 package quanly_phongkham.view.patient;
 
 import javax.swing.SwingUtilities;
+import javax.swing.JOptionPane;
+import java.util.List;
+import quanly_phongkham.view.common.ViewTasks;
+import quanly_phongkham.model.patient.Patient;
+import quanly_phongkham.model.patient.PatientInput;
+import quanly_phongkham.model.doctor.DoctorOption;
+import quanly_phongkham.model.invoice.Invoice;
+import quanly_phongkham.service.patient.PatientService;
+import quanly_phongkham.service.invoice.InvoiceService;
 import quanly_phongkham.view.invoice.InvoiceDialog;
 
 public class PatientPanel extends javax.swing.JPanel {
 
+    private final PatientService patientService = new PatientService();
+    private final InvoiceService invoiceService = new InvoiceService();
+    private final ViewTasks tasks = new ViewTasks(this, ignored -> updateButtons());
+    private List<Patient> patients = List.of();
+    private List<DoctorOption> availableDoctors = List.of();
+    private String selectedPatientId;
+    private boolean updatingTable;
+    private record PatientData(List<Patient> patients, List<DoctorOption> doctors) {}
+    private record PatientInvoice(Patient patient, Invoice invoice) {}
+    private record PatientDetails(Patient patient, List<DoctorOption> doctors) {}
+
     public PatientPanel() {
         initComponents();
+        if (!java.beans.Beans.isDesignTime()) {
+            tblPatients.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+            tblPatients.getSelectionModel().addListSelectionListener(e -> {
+                if (!e.getValueIsAdjusting() && !updatingTable) selectPatient();
+            });
+            txtPatientsKeyword.addActionListener(this::btnSearchPatientsActionPerformed);
+            chkHasVisit.addActionListener(e -> updateButtons());
+            ViewTasks.reloadWhenShown(this, () -> loadPatients(txtPatientsKeyword.getText(), selectedPatientId));
+            updateButtons();
+            SwingUtilities.invokeLater(() -> loadPatients("", null));
+        }
+    }
+
+
+    private PatientInput readInput() {
+        Object selected = cboSelectedDoctorId.getSelectedItem();
+        String doctorId = selected instanceof DoctorOption doctor ? doctor.doctorId() : null;
+        return new PatientInput(txtPatientId.getText(), txtFullName.getText(), txtDateOfBirth.getText(),
+                cboGender.getSelectedIndex() <= 0 ? null : String.valueOf(cboGender.getSelectedItem()),
+                txtPhoneNumber.getText(), txtEmail.getText(), txtAddress.getText(),
+                chkHasVisit.isSelected(), doctorId, txtVisitDate.getText(), txtExaminationFee.getText());
+    }
+    private void setDoctors(List<DoctorOption> options, String selectedId) {
+        cboSelectedDoctorId.removeAllItems();
+        cboSelectedDoctorId.addItem("— Chọn bác sĩ —");
+        for (DoctorOption doctor : options) {
+            cboSelectedDoctorId.addItem(doctor);
+            if (doctor.doctorId().equals(selectedId)) cboSelectedDoctorId.setSelectedItem(doctor);
+        }
+    }
+    private void clearForm() {
+        selectedPatientId = null;
+        txtPatientId.setEditable(true);
+        for (javax.swing.JTextField field : new javax.swing.JTextField[] {txtPatientId, txtFullName,
+                txtDateOfBirth, txtPhoneNumber, txtEmail, txtAddress, txtVisitDate, txtExaminationFee}) field.setText("");
+        cboGender.setSelectedIndex(0);
+        chkHasVisit.setSelected(false);
+        setDoctors(availableDoctors, null);
+        updateButtons();
+    }
+    private void updateButtons() {
+        boolean ready = !tasks.isBusy();
+        btnSearchPatients.setEnabled(ready);
+        btnRefreshPatients.setEnabled(ready);
+        btnAddPatient.setEnabled(ready && selectedPatientId == null);
+        btnEditPatient.setEnabled(ready && selectedPatientId != null);
+        btnDeletePatient.setEnabled(ready && selectedPatientId != null);
+        btnViewPatientInvoice.setEnabled(ready && selectedPatientId != null);
+        tblPatients.setEnabled(ready);
+        boolean locked = patients.stream().anyMatch(b -> b.patientId().equals(selectedPatientId) && b.hasInvoice());
+        chkHasVisit.setEnabled(ready && !locked);
+        boolean visit = ready && chkHasVisit.isSelected() && !locked;
+        cboSelectedDoctorId.setEnabled(visit);
+        txtVisitDate.setEnabled(visit);
+        txtExaminationFee.setEnabled(visit);
+    }
+    private void loadPatients(String keyword, String selectId) {
+        tasks.run(() -> new PatientData(patientService.searchPatients(keyword), patientService.getAvailableDoctors()), data -> {
+            updatingTable = true;
+            try {
+                patients = data.patients();
+                availableDoctors = data.doctors();
+                javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblPatients.getModel();
+                model.setRowCount(0);
+                for (Patient b : patients) model.addRow(new Object[] { b.patientId(), b.fullName(), b.phoneNumber(),
+                        b.doctorName(), b.visitDate() == null ? "Chưa khám" : ViewTasks.date(b.visitDate()),
+                        b.hasInvoice() ? "Đã lập" : "Chưa lập" });
+                clearForm();
+                if (selectId != null) for (int row = 0; row < patients.size(); row++) {
+                    if (selectId.equals(patients.get(row).patientId())) {
+                        int view = tblPatients.convertRowIndexToView(row);
+                        tblPatients.setRowSelectionInterval(view, view);
+                        break;
+                    }
+                }
+            } finally { updatingTable = false; }
+            lblListStatus.setText(patients.size() + " bệnh nhân — Làm mới để nhập hồ sơ mới");
+            selectPatient();
+        });
+    }
+    private void selectPatient() {
+        int row = tblPatients.getSelectedRow();
+        if (row < 0) { clearForm(); return; }
+        String id = patients.get(tblPatients.convertRowIndexToModel(row)).patientId();
+        tasks.run(() -> new PatientDetails(patientService.findPatientById(id), patientService.getAvailableDoctorsForPatient(id)), result -> {
+            Patient b = result.patient();
+            selectedPatientId = b.patientId();
+            txtPatientId.setText(b.patientId());
+            txtPatientId.setEditable(false);
+            txtFullName.setText(b.fullName());
+            txtDateOfBirth.setText(ViewTasks.date(b.dateOfBirth()));
+            cboGender.setSelectedIndex(0);
+            if (b.gender() != null) cboGender.setSelectedItem(b.gender());
+            txtPhoneNumber.setText(b.phoneNumber()); txtEmail.setText(b.email()); txtAddress.setText(b.address());
+            chkHasVisit.setSelected(b.visitDate() != null);
+            setDoctors(result.doctors(), b.doctorId());
+            txtVisitDate.setText(ViewTasks.date(b.visitDate()));
+            txtExaminationFee.setText(b.examinationFee() == null ? "" : b.examinationFee().toString());
+            // Refresh invoice locking from the record just read.
+            patients = patients.stream().map(old -> old.patientId().equals(id) ? b : old).toList();
+            updateButtons();
+        });
+    }
+    private void showInvoice(Invoice invoice) {
+        loadPatients(txtPatientsKeyword.getText(), selectedPatientId);
+        new InvoiceDialog(SwingUtilities.getWindowAncestor(this), invoice).setVisible(true);
     }
 
     @SuppressWarnings("unchecked")
@@ -617,29 +743,50 @@ public class PatientPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnSearchPatientsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchPatientsActionPerformed
-        // TODO TV2: PatientService.searchPatients(String keyword)
+        loadPatients(txtPatientsKeyword.getText(), null);
     }//GEN-LAST:event_btnSearchPatientsActionPerformed
 
     private void btnRefreshPatientsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshPatientsActionPerformed
-        // TODO TV2: PatientService.getAllPatients()
+        txtPatientsKeyword.setText(""); loadPatients("", null);
     }//GEN-LAST:event_btnRefreshPatientsActionPerformed
 
     private void btnAddPatientActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAddPatientActionPerformed
-        // TODO TV2: PatientService.createPatient(PatientInput input)
+        PatientInput input = readInput();
+        tasks.run(() -> { patientService.createPatient(input); return input.patientId().trim(); }, id -> {
+            txtPatientsKeyword.setText(""); loadPatients("", id);
+        });
     }//GEN-LAST:event_btnAddPatientActionPerformed
 
     private void btnEditPatientActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditPatientActionPerformed
-        // TODO TV2: PatientService.updatePatient(String originalPatientId, PatientInput input)
+        if (selectedPatientId == null) return;
+        String id = selectedPatientId; PatientInput input = readInput();
+        tasks.run(() -> { patientService.updatePatient(id, input); return id; }, saved -> loadPatients(txtPatientsKeyword.getText(), saved));
     }//GEN-LAST:event_btnEditPatientActionPerformed
 
     private void btnDeletePatientActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeletePatientActionPerformed
-        // TODO TV2: PatientService.deletePatient(String patientId)
+        if (selectedPatientId == null) return;
+        String id = selectedPatientId;
+        if (JOptionPane.showConfirmDialog(this, "Xóa hồ sơ " + id + "?", "Xác nhận xóa", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        tasks.run(() -> { patientService.deletePatient(id); return id; }, deleted -> loadPatients(txtPatientsKeyword.getText(), null));
     }//GEN-LAST:event_btnDeletePatientActionPerformed
 
     private void btnViewPatientInvoiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewPatientInvoiceActionPerformed
-        // TODO TV2: InvoiceService.getInvoiceForPatient(String patientId)
-        InvoiceDialog dialog = new InvoiceDialog(SwingUtilities.getWindowAncestor(this));
-        dialog.setVisible(true);
+        if (selectedPatientId == null) return;
+        String id = selectedPatientId;
+        tasks.run(() -> {
+            Patient b = patientService.findPatientById(id);
+            return new PatientInvoice(b, b.hasInvoice() ? invoiceService.getInvoiceForPatient(id) : null);
+        }, result -> {
+            if (result.invoice() != null) { showInvoice(result.invoice()); return; }
+            Patient b = result.patient();
+            if (b.visitDate() == null || b.examinationFee() == null) {
+                JOptionPane.showMessageDialog(this, "Hãy lưu đủ bác sĩ, ngày khám và phí khám trước khi lập hóa đơn."); return;
+            }
+            if (JOptionPane.showConfirmDialog(this, "Chưa có hóa đơn. Lập hóa đơn cho " + b.fullName()
+                    + " với phí " + ViewTasks.money(b.examinationFee()) + " VND?", "Xác nhận lập hóa đơn",
+                    JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+            tasks.run(() -> invoiceService.createInvoiceForPatient(id), this::showInvoice);
+        });
     }//GEN-LAST:event_btnViewPatientInvoiceActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

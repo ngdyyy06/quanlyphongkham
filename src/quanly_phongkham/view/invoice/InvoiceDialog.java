@@ -1,12 +1,36 @@
 package quanly_phongkham.view.invoice;
 
+import quanly_phongkham.view.common.ViewTasks;
+import quanly_phongkham.model.invoice.Invoice;
+import quanly_phongkham.service.invoice.InvoiceService;
+
 public class InvoiceDialog extends javax.swing.JDialog {
+
+    private String invoiceId;
+    private final InvoiceService invoiceService = new InvoiceService();
+    private final ViewTasks tasks = new ViewTasks(this, busy -> this.btnPrintPdf.setEnabled(!busy && invoiceId != null));
+
+    public InvoiceDialog(java.awt.Window owner, Invoice invoice) {
+        this(owner);
+        invoiceId = invoice.invoiceId();
+        txtInvoiceId.setText(invoice.invoiceId()); txtPatientId.setText(invoice.patientId());
+        txtPatientName.setText(invoice.patientName()); txtPatientPhoneNumber.setText(invoice.patientPhoneNumber());
+        txtDoctorName.setText(invoice.doctorName()); txtIssueDate.setText(ViewTasks.date(invoice.issueDate()));
+        txtVisitDate.setText(ViewTasks.date(invoice.visitDate()));
+        lblClinicName.setText(invoice.clinicName()); lblClinicAddress.setText(invoice.clinicAddress());
+        lblClinicPhoneNumber.setText(invoice.clinicPhoneNumber()); lblAmount.setText(ViewTasks.money(invoice.amount()) + " VND");
+        javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblExaminationFee.getModel();
+        model.setRowCount(0);
+        model.addRow(new Object[] {"Khám bệnh", ViewTasks.money(invoice.amount()) + " VND"});
+        btnPrintPdf.setEnabled(true);
+    }
 
     public InvoiceDialog(java.awt.Window owner) {
         super(owner, java.awt.Dialog.ModalityType.APPLICATION_MODAL);
         initComponents();
         setMinimumSize(new java.awt.Dimension(620, 648));
         setLocationRelativeTo(owner);
+        btnPrintPdf.setEnabled(false);
     }
 
     @SuppressWarnings("unchecked")
@@ -434,7 +458,10 @@ public class InvoiceDialog extends javax.swing.JDialog {
     }//GEN-LAST:event_btnCloseInvoiceActionPerformed
 
     private void btnPrintPdfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPrintPdfActionPerformed
-        // TODO TV2: InvoiceService.exportInvoicePdf(String invoiceId, Path outputFile)
+        if (invoiceId == null) return;
+        java.nio.file.Path path = ViewTasks.choosePdf(this, invoiceId);
+        if (path != null) tasks.run(() -> invoiceService.exportInvoicePdf(invoiceId, path), saved ->
+                javax.swing.JOptionPane.showMessageDialog(this, "Đã lưu PDF: " + saved.toAbsolutePath()));
     }//GEN-LAST:event_btnPrintPdfActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

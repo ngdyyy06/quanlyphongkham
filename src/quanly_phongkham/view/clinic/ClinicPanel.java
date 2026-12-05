@@ -1,9 +1,35 @@
 package quanly_phongkham.view.clinic;
 
+import java.time.LocalDate;
+import quanly_phongkham.view.common.ViewTasks;
+import quanly_phongkham.service.clinic.ClinicService;
+
 public class ClinicPanel extends javax.swing.JPanel {
+
+    private final ClinicService clinicService = new ClinicService();
+    private final ViewTasks tasks = new ViewTasks(this, busy -> {
+        this.btnViewStatistics.setEnabled(!busy); this.btnRefreshStatistics.setEnabled(!busy);
+    });
 
     public ClinicPanel() {
         initComponents();
+        if (!java.beans.Beans.isDesignTime()) {
+            txtReferenceDate.setText(ViewTasks.date(LocalDate.now()));
+            txtReferenceDate.addActionListener(this::btnViewStatisticsActionPerformed);
+            ViewTasks.reloadWhenShown(this, () -> btnViewStatisticsActionPerformed(null));
+            javax.swing.SwingUtilities.invokeLater(() -> loadStatistics(LocalDate.now()));
+        }
+    }
+
+    private void loadStatistics(LocalDate date) {
+        tasks.run(() -> clinicService.getStatistics(date), statistics -> {
+            txtReferenceDate.setText(ViewTasks.date(statistics.referenceDate()));
+            lblDailyRevenue.setText(ViewTasks.money(statistics.dailyRevenue()));
+            lblMonthlyRevenue.setText(ViewTasks.money(statistics.monthlyRevenue()));
+            lblOnDutyDoctorCount.setText(Long.toString(statistics.onDutyDoctorCount()));
+            lblDailyRevenueCaption.setText("Thu nhập ngày " + ViewTasks.date(statistics.referenceDate()));
+            lblMonthlyRevenueCaption.setText("Thu nhập tháng " + statistics.referenceDate().format(java.time.format.DateTimeFormatter.ofPattern("MM/uuuu")));
+        });
     }
 
     @SuppressWarnings("unchecked")
@@ -219,11 +245,12 @@ public class ClinicPanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnViewStatisticsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewStatisticsActionPerformed
-        // TODO TV2: ClinicService.getStatistics(LocalDate referenceDate)
+        try { loadStatistics(ViewTasks.parseDate(txtReferenceDate.getText())); }
+        catch (quanly_phongkham.common.exception.ValidationException ex) { ViewTasks.showError(this, ex); txtReferenceDate.requestFocusInWindow(); }
     }//GEN-LAST:event_btnViewStatisticsActionPerformed
 
     private void btnRefreshStatisticsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshStatisticsActionPerformed
-        // TODO TV2: ClinicService.getCurrentStatistics()
+        loadStatistics(LocalDate.now());
     }//GEN-LAST:event_btnRefreshStatisticsActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
