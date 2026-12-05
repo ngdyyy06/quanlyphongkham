@@ -1,4 +1,4 @@
-# Clinic backend: benh-nhan
+# Clinic backend: hoa-don
 
 Java 17 / NetBeans / MySQL XAMPP.
 
@@ -6,4 +6,4 @@ Backend branches build on each other: feature/bac-si -> feature/benh-nhan -> fea
 
 Import database/schema.sql on a new database, configure src/config/database.properties, then open this project in NetBeans. Start MySQL and run the project to check the connection.
 
-Feature integration guide: docs/patient-backend.md
+Feature integration guide: docs/invoice-backend.md
