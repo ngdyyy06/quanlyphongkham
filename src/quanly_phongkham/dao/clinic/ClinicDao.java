@@ -7,13 +7,14 @@ import java.sql.SQLException;
 import quanly_phongkham.common.config.DatabaseConnection;
 import quanly_phongkham.model.clinic.ClinicInfo;
 
-/** Read-only clinic data used by patient and doctor forms. */
 public class ClinicDao {
     public ClinicInfo getClinic() throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(
                      "SELECT ma_phong_kham,ten_phong_kham FROM phong_kham WHERE ma_phong_kham=1");
              ResultSet rows = statement.executeQuery()) {
+
+            // nếu hàng tiếp theo (sau hàng tên thuộc tính) không có nội dung thì báo lỗi
             if (!rows.next()) {
                 throw new SQLException("Chưa cấu hình phòng khám trong database.");
             }

@@ -1,5 +1,8 @@
 # Backend hóa đơn và xuất PDF
 
+Cập nhật workflow: các API lượt khám cũ được giữ; lần khám mới dùng lịch hẹn. getInvoiceForPatient đọc hóa đơn lượt cũ; getInvoicesForPatient trả tất cả hóa đơn đúng mã bệnh nhân. Việc tạo/xem/chuyển hóa đơn lịch hẹn qua AppointmentService, Customer qua CustomerInvoiceService. Xem [báo cáo nâng cấp](upgrade-report.md). Các lệnh test cũ cần phiên ADMIN; dùng tools/verify.ps1.
+
+
 Giao diện TV1 dùng `quanly_phongkham.service.invoice.InvoiceService`. Không có form hoặc JButton trong backend. Các package mới: `model/invoice`, `dao/invoice`, `service/invoice`; mọi dữ liệu lấy từ MySQL.
 
 ## Luồng chọn bệnh nhân → Xem hóa đơn → Print

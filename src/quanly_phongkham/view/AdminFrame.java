@@ -3,6 +3,9 @@ package quanly_phongkham.view;
 public class AdminFrame extends javax.swing.JFrame {
 
     public AdminFrame() {
+        if (!java.beans.Beans.isDesignTime()) {
+            quanly_phongkham.common.session.Session.require(quanly_phongkham.model.account.Role.ADMIN);
+        }
         initComponents();
         java.awt.Rectangle available = java.awt.GraphicsEnvironment
                 .getLocalGraphicsEnvironment().getMaximumWindowBounds();
@@ -17,6 +20,9 @@ public class AdminFrame extends javax.swing.JFrame {
         btnDoctors.setBackground(idleColor);
         btnInvoices.setBackground(idleColor);
         btnClinic.setBackground(idleColor);
+        btnAccounts.setBackground(idleColor);
+        btnSchedules.setBackground(idleColor);
+        btnAppointments.setBackground(idleColor);
         selected.setBackground(new java.awt.Color(0x285F96));
     }
 
@@ -41,6 +47,13 @@ public class AdminFrame extends javax.swing.JFrame {
         pnlRoleDetails = new javax.swing.JPanel();
         lblRole = new javax.swing.JLabel();
         lblRoleDescription = new javax.swing.JLabel();
+        btnLogout = new javax.swing.JButton();
+        btnAccounts = new javax.swing.JButton();
+        btnSchedules = new javax.swing.JButton();
+        btnAppointments = new javax.swing.JButton();
+        pnlAccounts = new quanly_phongkham.view.account.AccountPanel();
+        pnlSchedules = new quanly_phongkham.view.schedule.SchedulePanel();
+        pnlAppointments = new quanly_phongkham.view.appointment.AppointmentPanel();
         pnlWorkspace = new javax.swing.JPanel();
         pnlPatients = new quanly_phongkham.view.patient.PatientPanel();
         pnlDoctors = new quanly_phongkham.view.doctor.DoctorPanel();
@@ -183,6 +196,65 @@ public class AdminFrame extends javax.swing.JFrame {
         gridBagConstraints.fill = java.awt.GridBagConstraints.HORIZONTAL;
         gridBagConstraints.anchor = java.awt.GridBagConstraints.WEST;
         gridBagConstraints.weightx = 1.0;
+
+        btnAccounts.setText("Tài khoản khách hàng");
+        btnAccounts.setFont(new java.awt.Font("Segoe UI",1,14));
+        btnAccounts.setForeground(java.awt.Color.WHITE);
+        btnAccounts.setBackground(new java.awt.Color(23,59,98));
+        btnAccounts.setOpaque(true);
+        btnAccounts.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnAccounts.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,14,0,10));
+        btnAccounts.setPreferredSize(new java.awt.Dimension(168,44));
+        btnAccounts.setToolTipText("Tài khoản khách hàng");
+        btnAccounts.addActionListener(this::btnAccountsActionPerformed);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx=0;gridBagConstraints.gridy=4;
+        gridBagConstraints.fill=java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor=java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx=1.0;
+        gridBagConstraints.insets=new java.awt.Insets(0,0,5,0);
+        pnlNavigation.add(btnAccounts,gridBagConstraints);
+
+        btnSchedules.setText("Lịch làm việc");
+        btnSchedules.setFont(new java.awt.Font("Segoe UI",1,14));
+        btnSchedules.setForeground(java.awt.Color.WHITE);
+        btnSchedules.setBackground(new java.awt.Color(23,59,98));
+        btnSchedules.setOpaque(true);
+        btnSchedules.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnSchedules.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,14,0,10));
+        btnSchedules.setPreferredSize(new java.awt.Dimension(168,44));
+        btnSchedules.setToolTipText("Lịch làm việc");
+        btnSchedules.addActionListener(this::btnSchedulesActionPerformed);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx=0;gridBagConstraints.gridy=5;
+        gridBagConstraints.fill=java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor=java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx=1.0;
+        gridBagConstraints.insets=new java.awt.Insets(0,0,5,0);
+        pnlNavigation.add(btnSchedules,gridBagConstraints);
+
+        btnAppointments.setText("Quản lý lịch khám");
+        btnAppointments.setFont(new java.awt.Font("Segoe UI",1,14));
+        btnAppointments.setForeground(java.awt.Color.WHITE);
+        btnAppointments.setBackground(new java.awt.Color(23,59,98));
+        btnAppointments.setOpaque(true);
+        btnAppointments.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+        btnAppointments.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,14,0,10));
+        btnAppointments.setPreferredSize(new java.awt.Dimension(168,44));
+        btnAppointments.setToolTipText("Quản lý lịch khám");
+        btnAppointments.addActionListener(this::btnAppointmentsActionPerformed);
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx=0;gridBagConstraints.gridy=6;
+        gridBagConstraints.fill=java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor=java.awt.GridBagConstraints.WEST;
+        gridBagConstraints.weightx=1.0;
+        gridBagConstraints.insets=new java.awt.Insets(0,0,5,0);
+        pnlNavigation.add(btnAppointments,gridBagConstraints);
+
+        gridBagConstraints = new java.awt.GridBagConstraints();
+        gridBagConstraints.gridx=0;gridBagConstraints.gridy=3;
+        gridBagConstraints.fill=java.awt.GridBagConstraints.HORIZONTAL;
+        gridBagConstraints.anchor=java.awt.GridBagConstraints.WEST;gridBagConstraints.weightx=1.0;
         pnlMenuTop.add(pnlNavigation, gridBagConstraints);
 
         pnlSidebar.add(pnlMenuTop, java.awt.BorderLayout.NORTH);
@@ -231,6 +303,17 @@ public class AdminFrame extends javax.swing.JFrame {
 
         pnlRole.add(pnlRoleDetails, java.awt.BorderLayout.CENTER);
 
+        btnLogout.setText("Đăng xuất");
+        btnLogout.setFont(new java.awt.Font("Segoe UI", 1, 14));
+        btnLogout.setForeground(java.awt.Color.WHITE);
+        btnLogout.setBackground(new java.awt.Color(40, 95, 150));
+        btnLogout.setOpaque(true);
+        btnLogout.setToolTipText("Đăng xuất và quay về màn hình đăng nhập");
+        btnLogout.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) { btnLogoutActionPerformed(evt); }
+        });
+        pnlRole.add(btnLogout, java.awt.BorderLayout.SOUTH);
+
         pnlSidebar.add(pnlRole, java.awt.BorderLayout.SOUTH);
 
         getContentPane().add(pnlSidebar, java.awt.BorderLayout.WEST);
@@ -241,6 +324,9 @@ public class AdminFrame extends javax.swing.JFrame {
         pnlWorkspace.add(pnlDoctors, "doctors");
         pnlWorkspace.add(pnlInvoices, "invoices");
         pnlWorkspace.add(pnlClinic, "clinic");
+        pnlWorkspace.add(pnlAccounts,"accounts");
+        pnlWorkspace.add(pnlSchedules,"schedules");
+        pnlWorkspace.add(pnlAppointments,"appointments");
 
         getContentPane().add(pnlWorkspace, java.awt.BorderLayout.CENTER);
 
@@ -263,7 +349,31 @@ public class AdminFrame extends javax.swing.JFrame {
         showCard("clinic", btnClinic);
     }//GEN-LAST:event_btnClinicActionPerformed
 
+    private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
+        quanly_phongkham.view.common.SessionWindows.logout();
+    }//GEN-LAST:event_btnLogoutActionPerformed
+
+
+    private void btnAccountsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAccountsActionPerformed
+        showCard("accounts",btnAccounts);
+    }//GEN-LAST:event_btnAccountsActionPerformed
+
+    private void btnSchedulesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSchedulesActionPerformed
+        showCard("schedules",btnSchedules);
+    }//GEN-LAST:event_btnSchedulesActionPerformed
+
+    private void btnAppointmentsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAppointmentsActionPerformed
+        showCard("appointments",btnAppointments);
+    }//GEN-LAST:event_btnAppointmentsActionPerformed
+
     // Variables declaration - do not modify//GEN-BEGIN:variables
+    private javax.swing.JButton btnAccounts;
+    private javax.swing.JButton btnSchedules;
+    private javax.swing.JButton btnAppointments;
+    private quanly_phongkham.view.account.AccountPanel pnlAccounts;
+    private quanly_phongkham.view.schedule.SchedulePanel pnlSchedules;
+    private quanly_phongkham.view.appointment.AppointmentPanel pnlAppointments;
+    private javax.swing.JButton btnLogout;
     private javax.swing.JButton btnClinic;
     private javax.swing.JButton btnDoctors;
     private javax.swing.JButton btnInvoices;

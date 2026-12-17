@@ -14,10 +14,9 @@ import quanly_phongkham.model.patient.Patient;
 
 public class PatientDao {
     private static final String SELECT = "SELECT bn.*, bs.ho_ten AS ten_bac_si, "
-            + "pk.ten_phong_kham, (hd.ma_hoa_don IS NOT NULL) AS da_co_hoa_don "
+            + "pk.ten_phong_kham, EXISTS(SELECT 1 FROM hoa_don hd WHERE hd.ma_benh_nhan=bn.ma_benh_nhan) AS da_co_hoa_don "
             + "FROM benh_nhan bn LEFT JOIN bac_si bs ON bs.ma_bac_si=bn.ma_bac_si "
-            + "JOIN phong_kham pk ON pk.ma_phong_kham=bn.ma_phong_kham "
-            + "LEFT JOIN hoa_don hd ON hd.ma_benh_nhan=bn.ma_benh_nhan ";
+            + "JOIN phong_kham pk ON pk.ma_phong_kham=bn.ma_phong_kham ";
 
     public List<Patient> searchPatients(String keyword) throws SQLException {
         String escaped = keyword.replace("=", "==").replace("%", "=%").replace("_", "=_");

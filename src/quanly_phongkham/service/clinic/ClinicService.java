@@ -8,26 +8,28 @@ import quanly_phongkham.model.clinic.ClinicStatistics;
 import quanly_phongkham.service.doctor.DoctorService;
 import quanly_phongkham.service.invoice.InvoiceService;
 
-/** Read-only API for the clinic dashboard; delegates to the existing MySQL-backed services. */
 public class ClinicService {
     private final InvoiceService invoiceService = new InvoiceService();
     private final DoctorService doctorService = new DoctorService();
 
     public long getDailyRevenue(LocalDate date) throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return invoiceService.getDailyRevenue(date);
     }
 
     public long getMonthlyRevenue(YearMonth month) throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return invoiceService.getMonthlyRevenue(month);
     }
 
     public long countOnDutyDoctors() throws SQLException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return doctorService.countOnDutyDoctors();
     }
 
-    /** Loads all three values afresh; the selected day determines the revenue month. */
     public ClinicStatistics getStatistics(LocalDate referenceDate)
             throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         long dailyRevenue = getDailyRevenue(referenceDate);
         long monthlyRevenue = getMonthlyRevenue(YearMonth.from(referenceDate));
         long onDutyCount = countOnDutyDoctors();
@@ -35,6 +37,7 @@ public class ClinicService {
     }
 
     public ClinicStatistics getCurrentStatistics() throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return getStatistics(LocalDate.now());
     }
 }

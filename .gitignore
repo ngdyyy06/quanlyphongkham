@@ -4,3 +4,6 @@
 *.class
 /tmp/
 /output/
+/.idea/
+/out/
+*.iml

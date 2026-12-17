@@ -1,13 +1,97 @@
 package quanly_phongkham.view.invoice;
 
 import javax.swing.SwingUtilities;
+import javax.swing.JOptionPane;
+import java.util.List;
+import java.nio.file.Path;
+import quanly_phongkham.view.common.ViewTasks;
+import quanly_phongkham.model.invoice.Invoice;
+import quanly_phongkham.service.invoice.InvoiceService;
 
 public class InvoicePanel extends javax.swing.JPanel {
 
+    private final InvoiceService invoiceService = new InvoiceService();
+    private final ViewTasks tasks = new ViewTasks(this, ignored -> updateButtons());
+    private List<Invoice> invoices = List.of();
+    private String selectedInvoiceId;
+    private boolean updatingTable;
+
     public InvoicePanel() {
         initComponents();
+        if (!java.beans.Beans.isDesignTime()) {
+            tblInvoices.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+            tblInvoices.getSelectionModel().addListSelectionListener(e -> {
+                if (!e.getValueIsAdjusting() && !updatingTable) selectInvoice();
+            });
+            txtInvoicesKeyword.addActionListener(this::btnSearchInvoicesActionPerformed);
+            ViewTasks.reloadWhenShown(this, () -> loadInvoices(txtInvoicesKeyword.getText(), selectedInvoiceId));
+            updateButtons();
+            SwingUtilities.invokeLater(() -> loadInvoices("", null));
+        }
     }
 
+
+    private void updateButtons() {
+        boolean ready = !tasks.isBusy();
+        btnSearchInvoices.setEnabled(ready); btnRefreshInvoices.setEnabled(ready);
+        boolean selected = ready && selectedInvoiceId != null;
+        btnViewInvoice.setEnabled(selected); btnDeleteInvoice.setEnabled(selected);
+        btnUpdateIssueDate.setEnabled(selected); btnPrintInvoice.setEnabled(selected);
+        txtNewIssueDate.setEnabled(selected); tblInvoices.setEnabled(ready);
+    }
+    private void displayInvoice(Invoice invoice) {
+        selectedInvoiceId = invoice.invoiceId();
+        txtInvoiceId.setText(invoice.invoiceId());
+        txtPatientId.setText(invoice.patientId());
+        txtPatientName.setText(invoice.patientName());
+        txtPatientPhoneNumber.setText(invoice.patientPhoneNumber());
+        txtDoctorId.setText(invoice.doctorId());
+        txtDoctorName.setText(invoice.doctorName());
+        txtClinicName.setText(invoice.clinicName());
+        txtClinicPhoneNumber.setText(invoice.clinicPhoneNumber());
+        txtClinicAddress.setText(invoice.clinicAddress());
+        txtClinicId.setText(Integer.toString(invoice.clinicId()));
+        txtIssueDate.setText(ViewTasks.date(invoice.issueDate()));
+        txtNewIssueDate.setText(ViewTasks.date(invoice.issueDate()));
+        txtVisitDate.setText(ViewTasks.date(invoice.visitDate()));
+        txtAmount.setText(ViewTasks.money(invoice.amount()));
+        updateButtons();
+    }
+    private void clearDetails() {
+        selectedInvoiceId = null;
+        for (javax.swing.JTextField field : new javax.swing.JTextField[] { txtInvoiceId, txtPatientId,
+                txtPatientName, txtPatientPhoneNumber, txtDoctorId, txtDoctorName, txtClinicId,
+                txtClinicName, txtClinicPhoneNumber, txtClinicAddress, txtIssueDate, txtNewIssueDate,
+                txtVisitDate, txtAmount }) field.setText("");
+        updateButtons();
+    }
+    private void loadInvoices(String keyword, String selectId) {
+        tasks.run(() -> invoiceService.searchInvoices(keyword), records -> {
+            updatingTable = true;
+            try {
+                invoices = records;
+                javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblInvoices.getModel();
+                model.setRowCount(0);
+                for (Invoice invoice : invoices) model.addRow(new Object[] { invoice.invoiceId(), invoice.patientName(),
+                    ViewTasks.date(invoice.issueDate()), ViewTasks.money(invoice.amount()) });
+                clearDetails();
+                if (selectId != null) for (int row = 0; row < invoices.size(); row++) {
+                    if (selectId.equals(invoices.get(row).invoiceId())) {
+                        int view = tblInvoices.convertRowIndexToView(row);
+                        tblInvoices.setRowSelectionInterval(view, view); break;
+                    }
+                }
+            } finally { updatingTable = false; }
+            lblListStatus.setText(invoices.size() + " hóa đơn");
+            selectInvoice();
+        });
+    }
+    private void selectInvoice() {
+        int row = tblInvoices.getSelectedRow();
+        if (row < 0) { clearDetails(); return; }
+        String id = invoices.get(tblInvoices.convertRowIndexToModel(row)).invoiceId();
+        tasks.run(() -> invoiceService.findInvoiceById(id), this::displayInvoice);
+    }
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
@@ -699,29 +783,43 @@ public class InvoicePanel extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnSearchInvoicesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchInvoicesActionPerformed
-        // TODO TV2: InvoiceService.searchInvoices(String keyword)
+        loadInvoices(txtInvoicesKeyword.getText(), null);
     }//GEN-LAST:event_btnSearchInvoicesActionPerformed
 
     private void btnRefreshInvoicesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshInvoicesActionPerformed
-        // TODO TV2: InvoiceService.getAllInvoices()
+        txtInvoicesKeyword.setText(""); loadInvoices("", null);
     }//GEN-LAST:event_btnRefreshInvoicesActionPerformed
 
     private void btnViewInvoiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnViewInvoiceActionPerformed
-        // TODO TV2: InvoiceService.findInvoiceById(String invoiceId)
-        InvoiceDialog dialog = new InvoiceDialog(SwingUtilities.getWindowAncestor(this));
-        dialog.setVisible(true);
+        if (selectedInvoiceId == null) return;
+        String id = selectedInvoiceId;
+        tasks.run(() -> invoiceService.findInvoiceById(id), invoice ->
+                new InvoiceDialog(SwingUtilities.getWindowAncestor(this), invoice).setVisible(true));
     }//GEN-LAST:event_btnViewInvoiceActionPerformed
 
     private void btnUpdateIssueDateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUpdateIssueDateActionPerformed
-        // TODO TV2: InvoiceService.updateInvoiceDate(String invoiceId, LocalDate issueDate)
+        if (selectedInvoiceId == null) return;
+        String id = selectedInvoiceId;
+        try {
+            java.time.LocalDate date = ViewTasks.parseDate(txtNewIssueDate.getText());
+            tasks.run(() -> { invoiceService.updateInvoiceDate(id, date); return id; }, saved -> loadInvoices(txtInvoicesKeyword.getText(), saved));
+        } catch (quanly_phongkham.common.exception.ValidationException ex) { ViewTasks.showError(this, ex); txtNewIssueDate.requestFocusInWindow(); }
     }//GEN-LAST:event_btnUpdateIssueDateActionPerformed
 
     private void btnDeleteInvoiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteInvoiceActionPerformed
-        // TODO TV2: InvoiceService.deleteInvoice(String invoiceId)
+        if (selectedInvoiceId == null) return;
+        String id = selectedInvoiceId;
+        if (JOptionPane.showConfirmDialog(this, "Xóa hóa đơn " + id + "? Thu nhập thống kê cũng sẽ thay đổi.", "Xác nhận xóa",
+                JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+        tasks.run(() -> { invoiceService.deleteInvoice(id); return id; }, deleted -> loadInvoices(txtInvoicesKeyword.getText(), null));
     }//GEN-LAST:event_btnDeleteInvoiceActionPerformed
 
     private void btnPrintInvoiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPrintInvoiceActionPerformed
-        // TODO TV2: InvoiceService.exportInvoicePdf(String invoiceId, Path outputFile)
+        if (selectedInvoiceId == null) return;
+        String id = selectedInvoiceId;
+        Path path = ViewTasks.choosePdf(this, id);
+        if (path != null) tasks.run(() -> invoiceService.exportInvoicePdf(id, path), saved ->
+                JOptionPane.showMessageDialog(this, "Đã lưu PDF: " + saved.toAbsolutePath()));
     }//GEN-LAST:event_btnPrintInvoiceActionPerformed
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
