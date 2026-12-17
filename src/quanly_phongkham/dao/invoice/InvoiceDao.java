@@ -13,12 +13,14 @@ import quanly_phongkham.common.config.DatabaseConnection;
 import quanly_phongkham.model.invoice.Invoice;
 
 public class InvoiceDao {
-    private static final String SELECT = "SELECT hd.*,bs.ho_ten AS doctor_name,bn.ngay_kham,"
+    private static final String SELECT = "SELECT hd.*,bs.ho_ten AS doctor_name,COALESCE(DATE(k.bat_dau),bn.ngay_kham) AS ngay_kham,"
             + "pk.ma_phong_kham,pk.ten_phong_kham,pk.dia_chi AS clinic_address,"
             + "pk.so_dien_thoai AS clinic_phone FROM hoa_don hd "
             + "JOIN benh_nhan bn ON bn.ma_benh_nhan=hd.ma_benh_nhan "
             + "JOIN bac_si bs ON bs.ma_bac_si=hd.ma_bac_si "
-            + "JOIN phong_kham pk ON pk.ma_phong_kham=bn.ma_phong_kham ";
+            + "JOIN phong_kham pk ON pk.ma_phong_kham=bn.ma_phong_kham "
+            + "LEFT JOIN lich_hen h ON h.ma_lich_hen=hd.ma_lich_hen "
+            + "LEFT JOIN khung_gio_kham k ON k.ma_khung=h.ma_khung ";
 
     public List<Invoice> searchInvoices(String keyword) throws SQLException {
         String escaped = keyword.replace("=", "==").replace("%", "=%").replace("_", "=_");
@@ -44,7 +46,13 @@ public class InvoiceDao {
 
     public Invoice findInvoiceByPatientId(String patientId) throws SQLException {
         try (Connection connection = DatabaseConnection.getConnection()) {
-            return findInvoice(connection, "hd.ma_benh_nhan", patientId);
+            return findInvoice(connection, "hd.benh_nhan_luot_cu", patientId);
+        }
+    }
+
+    public List<Invoice> findAllForPatient(String patientId) throws SQLException {
+        try (Connection c=DatabaseConnection.getConnection()) {
+            return quanly_phongkham.common.config.Jdbc.list(c,SELECT+"WHERE hd.ma_benh_nhan=? ORDER BY hd.ngay_lap DESC,hd.ma_hoa_don",this::mapInvoice,patientId);
         }
     }
 
@@ -76,7 +84,7 @@ public class InvoiceDao {
                 // A current read also sees an invoice committed while this transaction waited for the patient lock.
                 String existingId = null;
                 try (PreparedStatement statement = connection.prepareStatement(
-                        "SELECT ma_hoa_don FROM hoa_don WHERE ma_benh_nhan=? FOR UPDATE")) {
+                        "SELECT ma_hoa_don FROM hoa_don WHERE benh_nhan_luot_cu=? FOR UPDATE")) {
                     statement.setString(1, patientId);
                     try (ResultSet rows = statement.executeQuery()) {
                         if (rows.next()) existingId = rows.getString(1);
@@ -156,5 +164,32 @@ public class InvoiceDao {
                 rows.getDate("ngay_lap").toLocalDate(), rows.getDate("ngay_kham").toLocalDate(),
                 rows.getLong("so_tien"), rows.getInt("ma_phong_kham"), rows.getString("ten_phong_kham"),
                 rows.getString("clinic_address"), rows.getString("clinic_phone"));
+    }
+
+    public Invoice forAppointment(Connection c,long appointmentId) throws SQLException {
+        return quanly_phongkham.common.config.Jdbc.one(c,SELECT+"WHERE hd.ma_lich_hen=?",this::mapInvoice,appointmentId);
+    }
+    public void createForAppointment(Connection c,String id,quanly_phongkham.model.appointment.Appointment a) throws SQLException {
+        quanly_phongkham.common.config.Jdbc.update(c,
+                "INSERT INTO hoa_don(ma_hoa_don,ma_benh_nhan,ten_benh_nhan,so_dien_thoai_benh_nhan,ma_bac_si,ngay_lap,so_tien,ma_lich_hen) VALUES (?,?,?,?,?,?,?,?)",
+                id,a.patientId(),a.patientName(),a.phone(),a.doctorId(),java.time.LocalDate.now(),a.fee(),a.id());
+    }
+    public void transfer(Connection c,String id,long admin) throws SQLException {
+        quanly_phongkham.common.config.Jdbc.update(c,
+                "UPDATE hoa_don SET da_chuyen=TRUE,thoi_gian_chuyen=CURRENT_TIMESTAMP,ma_admin_chuyen=? WHERE ma_hoa_don=? AND da_chuyen=FALSE",admin,id);
+    }
+    private static final String OWNER=" JOIN tai_khoan owner ON owner.ma_tai_khoan=h.ma_tai_khoan "
+            +"WHERE owner.ma_tai_khoan=? AND owner.hoat_dong=TRUE AND owner.ma_benh_nhan=hd.ma_benh_nhan AND hd.da_chuyen=TRUE ";
+    public List<Invoice> customerInvoices(Connection c,long account) throws SQLException {
+        return quanly_phongkham.common.config.Jdbc.list(c,SELECT+OWNER+"ORDER BY hd.ngay_lap DESC",this::mapInvoice,account);
+    }
+    public Invoice customerInvoice(Connection c,long account,String id) throws SQLException {
+        return quanly_phongkham.common.config.Jdbc.one(c,SELECT+OWNER+"AND hd.ma_hoa_don=?",this::mapInvoice,account,id);
+    }
+    public boolean isAppointmentInvoice(String id) throws SQLException {
+        try(Connection c=DatabaseConnection.getConnection()) {
+            Boolean result=quanly_phongkham.common.config.Jdbc.one(c,"SELECT ma_lich_hen IS NOT NULL FROM hoa_don WHERE ma_hoa_don=?",r->r.getBoolean(1),id);
+            return Boolean.TRUE.equals(result);
+        }
     }
 }

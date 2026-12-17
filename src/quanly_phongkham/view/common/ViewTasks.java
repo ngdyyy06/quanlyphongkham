@@ -10,7 +10,6 @@ import java.util.function.Consumer;
 import javax.swing.*;
 import quanly_phongkham.common.exception.ValidationException;
 
-/** Keeps JDBC and PDF work off the Swing event thread. One task per screen. */
 public final class ViewTasks {
     public static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/uuuu")
             .withResolverStyle(ResolverStyle.STRICT);
@@ -33,9 +32,13 @@ public final class ViewTasks {
             @Override protected void done() {
                 busy = false;
                 busyChanged.accept(false);
+                java.awt.Window window = SwingUtilities.getWindowAncestor(owner);
+                if (owner instanceof java.awt.Window) window = (java.awt.Window) owner;
+                if (window != null && !window.isDisplayable()) return;
                 try { success.accept(get()); }
                 catch (InterruptedException ex) { Thread.currentThread().interrupt(); }
                 catch (ExecutionException ex) { showError(owner, ex.getCause()); }
+                catch (RuntimeException ex) { showError(owner, ex); }
             }
         }.execute();
     }

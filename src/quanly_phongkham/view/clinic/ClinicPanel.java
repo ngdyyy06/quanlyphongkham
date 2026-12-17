@@ -11,6 +11,7 @@ public class ClinicPanel extends javax.swing.JPanel {
         this.btnViewStatistics.setEnabled(!busy); this.btnRefreshStatistics.setEnabled(!busy);
     });
 
+    //tránh thực hiện các logic tải dữ liệu không cần thiết khi dev đang chỉnh sửa giao diện.
     public ClinicPanel() {
         initComponents();
         if (!java.beans.Beans.isDesignTime()) {

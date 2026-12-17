@@ -1,96 +1,72 @@
-# Backend quản lý phòng khám
+# Quản lý phòng khám
 
-Java Application (Ant), Java 17 trở lên, mở bằng NetBeans. TV2 làm backend, TV1 làm giao diện kéo thả. Tên class dùng PascalCase; tên hàm/biến dùng lowerCamelCase bằng tiếng Anh. Database vẫn dùng tên bảng/cột hiện có.
+Ứng dụng Java Swing + MySQL/MariaDB, Java 17+, Ant/NetBeans. Giữ cấu trúc
+common/model/dao/service/view. Main mở Login, xác thực database và chuyển đúng
+giao diện ADMIN/CUSTOMER; bác sĩ không có tài khoản đăng nhập.
 
-## Cấu trúc thư mục
+Đã bổ sung quản lý tài khoản/hồ sơ, lịch làm việc, khung giờ, đặt/duyệt lịch,
+trạng thái khám, hóa đơn theo từng lần khám, chuyển hóa đơn trong ứng dụng và
+đánh giá của khách hàng sau khi hoàn tất khám.
 
-```text
-src/
-  config/database.properties
-  fonts/NotoSans-Regular.ttf, NotoSans-Bold.ttf, OFL.txt
-  quanly_phongkham/
-    Main.java
-    common/
-      config/DatabaseConnection.java
-      exception/ValidationException.java
-    model/
-      patient/Patient.java, PatientInput.java
-      doctor/Doctor.java, DoctorInput.java, DoctorOption.java
-      invoice/Invoice.java
-      clinic/ClinicInfo.java, ClinicStatistics.java
-    dao/
-      patient/PatientDao.java
-      doctor/DoctorDao.java
-      invoice/InvoiceDao.java
-      clinic/ClinicDao.java
-    service/
-      patient/PatientService.java
-      doctor/DoctorService.java
-      invoice/InvoiceService.java, InvoicePdfExporter.java
-      clinic/ClinicService.java
+- [Báo cáo theo 11 giai đoạn](docs/upgrade-report.md)
+- [Kết quả và lệnh kiểm thử](docs/validation.md)
+- [Danh mục file](docs/upgrade-files.txt)
+- [Hướng dẫn database/migration](database/README.md)
+- [Login và tạo Admin ban đầu](docs/login.md)
 
-test/quanly_phongkham/
-  patient/PatientIntegrationTest.java
-  doctor/DoctorIntegrationTest.java
-  invoice/InvoiceIntegrationTest.java
-  clinic/ClinicIntegrationTest.java
+## Chạy trong NetBeans
 
-docs/
-  patient-backend.md
-  doctor-backend.md
-  invoice-backend.md
-  clinic-backend.md
-```
+Mở project tại `D:\Users\ADMIN\Documents\quanly_phongkham`, Build rồi Run Main.
+MySQL/XAMPP cần đang chạy. Cấu hình tiếp tục dùng
+`src/config/database.properties` hoặc CLINIC_DB_URL, CLINIC_DB_USER,
+CLINIC_DB_PASSWORD. Không đưa mật khẩu thật lên Git.
 
-Các chức năng bệnh nhân, bác sĩ, hóa đơn và thống kê phòng khám có backend riêng. Giao diện do TV1 ghép.
+Trên máy hiện tại migration 001 và 002 đã được áp dụng; không chạy lại schema
+hoặc migration. Máy khác nâng cấp theo database/README.md. Không có tài khoản
+mặc định và không để lại tài khoản kiểm thử. Tạo Admin bằng AdminBootstrap trong
+terminal có console; Customer tự đăng ký bằng email, điện thoại và mật khẩu.
 
-## API cho giao diện TV1
+## Luồng sử dụng
 
-```java
-import quanly_phongkham.service.patient.PatientService;
-import quanly_phongkham.service.doctor.DoctorService;
-import quanly_phongkham.service.invoice.InvoiceService;
-import quanly_phongkham.service.clinic.ClinicService;
-import quanly_phongkham.common.exception.ValidationException;
+1. Admin tạo bác sĩ hoặc sử dụng bác sĩ hiện có, bật nhận đặt khám và tạo lịch
+   làm việc cùng các khung giờ.
+2. Customer đăng ký, chọn bác sĩ/ngày/giờ còn trống và đặt lịch PENDING.
+3. Admin mở Quản lý lịch khám, lọc/xem chi tiết và cập nhật CONFIRMED.
+4. Khi khách đến, Admin hoàn thiện hồ sơ hoặc xác minh/liên kết hồ sơ cũ, nhập phí
+   và bấm cập nhật IN_PROGRESS.
+5. Admin lập hóa đơn đúng lần khám, cập nhật COMPLETED và chủ động bấm Chuyển hóa
+   đơn khi muốn cấp quyền xem cho khách (có thể chuyển ngay lúc đang khám).
+6. Customer tải lại để xem trạng thái, xem/xuất hóa đơn đã chuyển và đánh giá
+   bác sĩ sau COMPLETED.
 
-PatientService patientService = new PatientService();
-DoctorService doctorService = new DoctorService();
-InvoiceService invoiceService = new InvoiceService();
-ClinicService clinicService = new ClinicService();
-```
+Hóa đơn chưa chuyển luôn bị ẩn với Customer, kể cả khi biết mã. Lịch đã hủy/từ
+chối giải phóng chỗ. Không cho Admin nhập số sao. Dữ liệu lượt khám/hóa đơn cũ
+được giữ và các chức năng quản lý hiện có tiếp tục dùng được.
 
-- [Backend bệnh nhân và ví dụ gọi hàm](docs/patient-backend.md): danh sách, tìm theo mã/tên, thêm, sửa, xóa; thông tin một lần khám được lưu trong hồ sơ bệnh nhân, không có chẩn đoán.
-- [Backend bác sĩ và ví dụ gọi hàm](docs/doctor-backend.md): CRUD, tìm kiếm, trạng thái nhận khám/đang trực, đánh giá một số sao nguyên 1–5, đếm bác sĩ.
-- [Backend hóa đơn và ví dụ nối nút Xem/Print](docs/invoice-backend.md): đọc hóa đơn theo bệnh nhân, lập chống trùng, sửa ngày, xóa, tổng thu ngày/tháng và xuất PDF tiếng Việt.
-- [Backend phòng khám](docs/clinic-backend.md): thu nhập ngày/tháng và số bác sĩ đang trực hiện tại, lấy đủ ba số liệu bằng `getCurrentStatistics()`.
+## Cấu trúc và thư viện
 
-Các import cũ `quanly_phongkham.service.PatientService`, `quanly_phongkham.config.DatabaseConnection` và model/DAO ở package gốc đã đổi sang các package con trong cây trên. Không giữ hai bản class song song.
+`src/quanly_phongkham` chứa common, model, dao, service, view và Main.java.
+Các form có cặp .java/.form. Service kiểm tra quyền/validation; DAO dùng JDBC,
+PreparedStatement và transaction; View chạy thao tác dữ liệu trên SwingWorker.
 
-Giao diện gọi service, không tự viết SQL. Các hàm luôn lấy/ghi trực tiếp MySQL bằng JDBC/PreparedStatement. Dùng SwingWorker cho thao tác database, rồi cập nhật bảng sau khi thành công. Phản hồi nhập liệu dùng `ValidationException.getField()` và `getMessage()`; lỗi kết nối/truy vấn dùng `SQLException`.
+Giữ hai JAR hiện có trong lib: MySQL Connector/J và PDFBox; font NotoSans trong
+src/fonts dùng lại khi xuất PDF. Hash PBKDF2-HMAC-SHA256 sử dụng JDK, không thêm
+thư viện ngoài. Dữ liệu động trong bảng/ComboBox lấy từ MySQL.
 
-## Build và cấu hình
+API cũ: [bệnh nhân](docs/patient-backend.md),
+[bác sĩ](docs/doctor-backend.md), [hóa đơn](docs/invoice-backend.md),
+[thống kê](docs/clinic-backend.md). Các API cũ cần phiên ADMIN. Các trường khám
+trong benh_nhan phục vụ lượt cũ; các lần khám mới sử dụng lich_hen.
 
-1. Bật MySQL trong XAMPP. Database `quanly_phongkham` trên máy hiện tại đã có bảng.
-2. Mở project, chạy Clean and Build để bỏ class/package cũ.
-3. F6 kiểm tra kết nối, đếm bệnh nhân/bác sĩ/hóa đơn và đọc thống kê ngày/tháng hiện tại; không mở cửa sổ hoặc thêm dữ liệu.
+## Kiểm thử
 
-Lớp kết nối: `src/quanly_phongkham/common/config/DatabaseConnection.java`. Cấu hình: `src/config/database.properties`, mặc định XAMPP tại `127.0.0.1:3306`, user root, mật khẩu trống. Có thể ghi đè bằng biến môi trường `CLINIC_DB_URL`, `CLINIC_DB_USER`, `CLINIC_DB_PASSWORD`; không đưa mật khẩu thật lên GitHub.
-
-JDBC và PDFBox nằm trong `lib/`, classpath dùng đường dẫn tương đối. Font trong `src/fonts/` được đóng gói vào JAR để PDF giữ dấu tiếng Việt trên máy khác. Giữ đủ thư viện và font khi ghép project.
-
-`database/schema.sql` chỉ tạo mới khi chưa có bảng, không chạy lại trên database hiện có. Backend hóa đơn sử dụng schema và các ràng buộc đã có, không đổi cấu trúc database.
-
-## Kiểm tra tích hợp
-
-Sau khi build, chạy từ thư mục project:
+Từ thư mục dự án:
 
 ```powershell
-& 'D:\Program Files\Apache NetBeans\jdk\bin\java.exe' --class-path 'build\classes;lib\mysql-connector-j-26.10.0.jar' 'test\quanly_phongkham\patient\PatientIntegrationTest.java'
-& 'D:\Program Files\Apache NetBeans\jdk\bin\java.exe' --class-path 'build\classes;lib\mysql-connector-j-26.10.0.jar' 'test\quanly_phongkham\doctor\DoctorIntegrationTest.java'
-& 'D:\Program Files\Apache NetBeans\jdk\bin\java.exe' --class-path 'build\classes;lib\mysql-connector-j-26.10.0.jar;lib\pdfbox-app-3.0.8.jar' 'test\quanly_phongkham\invoice\InvoiceIntegrationTest.java'
-& 'D:\Program Files\Apache NetBeans\jdk\bin\java.exe' --class-path 'build\classes;lib\mysql-connector-j-26.10.0.jar;lib\pdfbox-app-3.0.8.jar' 'test\quanly_phongkham\clinic\ClinicIntegrationTest.java'
+.\tools\verify.ps1 -JdkHome 'D:\Program Files\Apache NetBeans\jdk'
 ```
 
-Các bài kiểm tra dùng MySQL thật với bản ghi giả có mã riêng và dọn dữ liệu trong `finally`.
-
-Khi ghép GitHub, giữ Main/AdminFrame của TV1. Đưa các package backend, thư viện và cấu hình vào project chung; Main ở đây chỉ để kiểm tra backend. Không đưa `build/`, `dist/`, `nbproject/private/` lên GitHub.
+Script build và chạy các test nối MySQL thật, xác thực qua tài khoản test riêng,
+dọn fixture trong finally. Không reset database. Có kiểm tra hai tiến trình đặt
+trùng slot, quyền hóa đơn, review, trạng thái và metadata NetBeans. Thao tác kéo
+thả trực tiếp trong Design chưa được xác minh; xem giới hạn ở báo cáo.

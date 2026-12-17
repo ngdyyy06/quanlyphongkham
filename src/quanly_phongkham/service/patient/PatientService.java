@@ -24,14 +24,17 @@ public class PatientService {
     private final DoctorDao doctorDao = new DoctorDao();
 
     public List<Patient> getAllPatients() throws SQLException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return searchPatients("");
     }
 
     public List<Patient> searchPatients(String keyword) throws SQLException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return dao.searchPatients(trimToEmpty(keyword));
     }
 
     public Patient findPatientById(String patientId) throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         Patient b = dao.findPatientById(trimToEmpty(patientId));
         if (b == null) {
             throw new ValidationException("patientId", "Hồ sơ không còn tồn tại. Hãy tải lại danh sách.");
@@ -40,34 +43,40 @@ public class PatientService {
     }
 
     public ClinicInfo getClinic() throws SQLException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return clinicDao.getClinic();
     }
 
     public List<DoctorOption> getAvailableDoctors() throws SQLException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return doctorDao.getAvailableDoctors(null);
     }
 
     public List<DoctorOption> getAvailableDoctorsForPatient(String patientId)
             throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         return doctorDao.getAvailableDoctors(findPatientById(patientId).doctorId());
     }
 
     public void createPatient(PatientInput input) throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         createPatient(mapPatientInput(input));
     }
 
     public void updatePatient(String originalPatientId, PatientInput input)
             throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         updatePatient(originalPatientId, mapPatientInput(input));
     }
 
     public void createPatient(Patient patient) throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         savePatient(patient, true);
     }
 
-    /** Original ID comes from the selected record, independently of editable form values. */
     public void updatePatient(String originalPatientId, Patient patient)
             throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         if (patient == null || !trimToEmpty(originalPatientId).equals(trimToEmpty(patient.patientId()))) {
             throw new ValidationException("patientId", "Không được thay đổi mã bệnh nhân khi sửa hồ sơ.");
         }
@@ -104,6 +113,7 @@ public class PatientService {
     }
 
     public void deletePatient(String patientId) throws SQLException, ValidationException {
+        quanly_phongkham.common.security.Access.require(quanly_phongkham.model.account.Role.ADMIN);
         Patient b = findPatientById(patientId);
         if (b.hasInvoice() || b.visitDate() != null) {
             throw new ValidationException("visit", "Không xóa hồ sơ đã ghi nhận khám hoặc có hóa đơn. Hãy xem lại hồ sơ.");
@@ -194,7 +204,7 @@ public class PatientService {
     private SQLException translateSqlException(SQLException ex) throws ValidationException {
         switch (ex.getErrorCode()) {
             case 1062 -> throw new ValidationException("patientId", "Mã bệnh nhân đã tồn tại.");
-            case 1451 -> throw new ValidationException("visit", "Hồ sơ đang được hóa đơn sử dụng, không thể xóa.");
+            case 1451 -> throw new ValidationException("visit", "Hồ sơ đang được tài khoản hoặc hóa đơn sử dụng, không thể xóa.");
             case 1452 -> throw new ValidationException("visit", "Bác sĩ hoặc phòng khám không còn tồn tại. Hãy tải lại dữ liệu.");
             case 1644 -> throw new ValidationException("visit", "Thông tin khám vừa thay đổi hoặc đã có hóa đơn. Hãy mở lại hồ sơ.");
             case 4025, 3819 -> throw new ValidationException("visit", "Dữ liệu không đáp ứng ràng buộc của database.");

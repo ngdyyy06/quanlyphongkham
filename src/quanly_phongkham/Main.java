@@ -5,7 +5,7 @@ import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import quanly_phongkham.view.AdminFrame;
+import quanly_phongkham.view.auth.LoginFrame;
 
 public final class Main {
     private Main() {
@@ -21,7 +21,7 @@ public final class Main {
             UIManager.put("TableHeader.foreground", new Color(0x243448));
             UIManager.put("TableHeader.font", new Font("Segoe UI", Font.BOLD, 13));
             UIManager.put("TableHeader.cellBorder", BorderFactory.createEmptyBorder(6, 10, 6, 10));
-            new AdminFrame().setVisible(true);
+            new LoginFrame().setVisible(true);
         });
     }
 }

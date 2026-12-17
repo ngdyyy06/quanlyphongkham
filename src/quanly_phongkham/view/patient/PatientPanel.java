@@ -22,7 +22,7 @@ public class PatientPanel extends javax.swing.JPanel {
     private String selectedPatientId;
     private boolean updatingTable;
     private record PatientData(List<Patient> patients, List<DoctorOption> doctors) {}
-    private record PatientInvoice(Patient patient, Invoice invoice) {}
+    private record PatientInvoice(Patient patient, java.util.List<Invoice> invoices) {}
     private record PatientDetails(Patient patient, List<DoctorOption> doctors) {}
 
     public PatientPanel() {
@@ -775,9 +775,12 @@ public class PatientPanel extends javax.swing.JPanel {
         String id = selectedPatientId;
         tasks.run(() -> {
             Patient b = patientService.findPatientById(id);
-            return new PatientInvoice(b, b.hasInvoice() ? invoiceService.getInvoiceForPatient(id) : null);
+            return new PatientInvoice(b, invoiceService.getInvoicesForPatient(id));
         }, result -> {
-            if (result.invoice() != null) { showInvoice(result.invoice()); return; }
+            if (result.invoices().size()==1) { showInvoice(result.invoices().get(0)); return; }
+            if (result.invoices().size()>1) {
+                new quanly_phongkham.view.invoice.PatientInvoicesFrame(id).setVisible(true); return;
+            }
             Patient b = result.patient();
             if (b.visitDate() == null || b.examinationFee() == null) {
                 JOptionPane.showMessageDialog(this, "Hãy lưu đủ bác sĩ, ngày khám và phí khám trước khi lập hóa đơn."); return;

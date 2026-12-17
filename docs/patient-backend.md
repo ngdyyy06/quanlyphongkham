@@ -1,5 +1,8 @@
 # Backend bệnh nhân
 
+Cập nhật workflow: các API lượt khám cũ được giữ; lần khám mới dùng lịch hẹn. Danh sách bệnh nhân vẫn chỉ có một dòng mỗi hồ sơ dù có nhiều hóa đơn. Hồ sơ liên kết tài khoản do ProfileService quản lý; không ghi đè các trường lượt khám cũ để lưu lịch hẹn mới. Xem [báo cáo nâng cấp](upgrade-report.md). Các lệnh test cũ cần phiên ADMIN; dùng tools/verify.ps1.
+
+
 Project Java Application (Ant) dùng Java 17 trở lên, mở bằng NetBeans. Phân công hiện tại: TV2 cung cấp backend; TV1 tạo giao diện kéo thả và gọi service. Project này không chứa giao diện.
 
 ## Cấu trúc mã nguồn

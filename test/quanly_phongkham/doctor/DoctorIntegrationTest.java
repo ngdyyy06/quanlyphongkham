@@ -55,20 +55,11 @@ public class DoctorIntegrationTest {
             service.updateAppointmentStatus(firstId, true);
             check(service.findDoctorById(firstId).onDuty(), "Changing appointment status preserves on-duty status");
 
-            service.updateDoctorRating(firstId, 1);
-            check(service.findDoctorById(firstId).rating() == 1, "Store 1 star");
-            service.updateDoctorRating(firstId, 5);
-            check(service.findDoctorById(firstId).rating() == 5, "Store 5 stars");
-            expect("rating", () -> service.updateDoctorRating(firstId, 0));
-            expect("rating", () -> service.updateDoctorRating(firstId, 6));
-            expect("rating", () -> service.updateDoctorRating(firstId, -1));
             DoctorInput updated = input(firstId, "Updated QA doctor", "01/01/2000", "0900000001", "qa@example.invalid", true, true);
             service.updateDoctor(firstId, updated);
             service.updateDoctor(firstId, updated);
             check(service.findDoctorById(firstId).fullName().equals("Updated QA doctor")
-                    && service.findDoctorById(firstId).rating() == 5, "General edit and unchanged save preserve rating");
-            service.updateDoctorRating(firstId, null);
-            check(service.findDoctorById(firstId).rating() == null, "Explicitly clear rating to NULL");
+                    && service.findDoctorById(firstId).rating() == null, "General edit cannot invent a customer rating");
             expect("doctorId", () -> service.updateDoctor(firstId, input(secondId, "Wrong target", "", "", "", true, false)));
             check(service.findDoctorById(secondId).fullName().equals("Unreferenced QA doctor"), "Reject ID change without changing another doctor");
             expect("doctor", () -> service.createDoctor(null));
@@ -82,7 +73,6 @@ public class DoctorIntegrationTest {
             expect("email", () -> service.createDoctor(input(missingId, "Name", "", "", "invalid", true, false)));
             expect("doctorId", () -> service.findDoctorById(missingId));
             expect("doctorId", () -> service.updateDoctor(missingId, input(missingId, "Name", "", "", "", true, false)));
-            expect("doctorId", () -> service.updateDoctorRating(missingId, 5));
             expect("doctorId", () -> service.updateAppointmentStatus(missingId, false));
             expect("doctorId", () -> service.updateOnDutyStatus(missingId, false));
             expect("doctorId", () -> service.deleteDoctor(missingId));
@@ -98,8 +88,6 @@ public class DoctorIntegrationTest {
             patientService.updatePatient(patientId, patient(patientId, firstId, "210000"));
             execute("INSERT INTO hoa_don(ma_hoa_don,ma_benh_nhan,ngay_lap,so_tien) VALUES(?,?,CURRENT_DATE,210000)", invoiceId, patientId);
             expect("doctorId", () -> service.deleteDoctor(firstId));
-            service.updateDoctorRating(firstId, 4);
-            check(service.findDoctorById(firstId).rating() == 4, "Linked doctor can still be rated");
             check(!service.hasClinicalRecords(secondId), "Unreferenced doctor has no clinical records");
             service.deleteDoctor(secondId);
             check(new DoctorDao().findDoctorById(secondId) == null, "Delete unreferenced doctor in MySQL");

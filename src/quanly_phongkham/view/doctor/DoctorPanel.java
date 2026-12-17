@@ -60,7 +60,7 @@ public class DoctorPanel extends javax.swing.JPanel {
         txtEmail.setText(doctor.email());
         chkAcceptsAppointments.setSelected(doctor.acceptsAppointments());
         chkOnDuty.setSelected(doctor.onDuty());
-        cboRating.setSelectedIndex(doctor.rating() == null ? 0 : doctor.rating());
+        lblRatingValue.setText(doctor.ratingText());
         updateButtons();
     }
 
@@ -74,7 +74,7 @@ public class DoctorPanel extends javax.swing.JPanel {
         txtPhoneNumber.setText("");
         txtEmail.setText("");
         cboGender.setSelectedIndex(0);
-        cboRating.setSelectedIndex(0);
+        lblRatingValue.setText("Chưa có đánh giá");
         chkAcceptsAppointments.setSelected(true);
         chkOnDuty.setSelected(false);
         updateButtons();
@@ -86,7 +86,7 @@ public class DoctorPanel extends javax.swing.JPanel {
         btnAddDoctor.setEnabled(!busy && selectedDoctorId == null);
         btnEditDoctor.setEnabled(!busy && selectedDoctorId != null);
         btnDeleteDoctor.setEnabled(!busy && selectedDoctorId != null);
-        btnSaveRating.setEnabled(!busy && selectedDoctorId != null);
+
         tblDoctors.setEnabled(!busy);
     }
 
@@ -101,7 +101,7 @@ public class DoctorPanel extends javax.swing.JPanel {
                     doctor.doctorId(), doctor.fullName(), doctor.phoneNumber(),
                     doctor.acceptsAppointments() ? "Có" : "Không",
                     doctor.onDuty() ? "Có" : "Không",
-                    doctor.rating() == null ? "Chưa đánh giá" : doctor.rating() + "/5"
+                    doctor.ratingText()
                 });
                 clearForm();
                 if (selectId != null) {
@@ -134,6 +134,8 @@ public class DoctorPanel extends javax.swing.JPanel {
             @Override protected void done() {
                 busy = false;
                 updateButtons();
+                java.awt.Window window=javax.swing.SwingUtilities.getWindowAncestor(DoctorPanel.this);
+                if(window!=null && !window.isDisplayable()) return;
                 try {
                     onSuccess.accept(get());
                 } catch (InterruptedException ex) {
@@ -158,7 +160,7 @@ public class DoctorPanel extends javax.swing.JPanel {
                 case "dateOfBirth" -> txtDateOfBirth;
                 case "phoneNumber" -> txtPhoneNumber;
                 case "email" -> txtEmail;
-                case "rating" -> cboRating;
+
                 default -> txtFullName;
             };
             field.requestFocusInWindow();
@@ -218,8 +220,8 @@ public class DoctorPanel extends javax.swing.JPanel {
         chkOnDuty = new javax.swing.JCheckBox();
         pnlDoctorRating = new javax.swing.JPanel();
         lblRatingTitle = new javax.swing.JLabel();
-        cboRating = new javax.swing.JComboBox();
-        btnSaveRating = new javax.swing.JButton();
+        lblRatingValue = new javax.swing.JLabel();
+
         pnlActionsInset = new javax.swing.JPanel();
         pnlActions = new javax.swing.JPanel();
         pnlActionsLeft = new javax.swing.JPanel();
@@ -417,10 +419,10 @@ public class DoctorPanel extends javax.swing.JPanel {
         pnlFullName.setBackground(new java.awt.Color(255, 255, 255));
         pnlFullName.setLayout(new java.awt.BorderLayout(0, 4));
 
-        lblFullNameCaption.setText("Họ và tên *");
         lblFullNameCaption.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
         lblFullNameCaption.setForeground(new java.awt.Color(36, 52, 72));
         lblFullNameCaption.setLabelFor(txtFullName);
+        lblFullNameCaption.setText("Họ và tên *");
         pnlFullName.add(lblFullNameCaption, java.awt.BorderLayout.NORTH);
 
         txtFullName.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
@@ -591,23 +593,14 @@ public class DoctorPanel extends javax.swing.JPanel {
         lblRatingTitle.setText("Đánh giá bác sĩ");
         lblRatingTitle.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         lblRatingTitle.setForeground(new java.awt.Color(36, 52, 72));
-        lblRatingTitle.setLabelFor(cboRating);
+        lblRatingTitle.setLabelFor(lblRatingValue);
         pnlDoctorRating.add(lblRatingTitle, java.awt.BorderLayout.NORTH);
 
-        cboRating.setFont(new java.awt.Font("Segoe UI", 0, 14)); // NOI18N
-        cboRating.setForeground(new java.awt.Color(36, 52, 72));
-        cboRating.setPreferredSize(new java.awt.Dimension(156, 30));
-        cboRating.setMinimumSize(new java.awt.Dimension(120, 30));
-        cboRating.setModel(new javax.swing.DefaultComboBoxModel(new String[] { "Chưa đánh giá", "1 sao", "2 sao", "3 sao", "4 sao", "5 sao" }));
-        pnlDoctorRating.add(cboRating, java.awt.BorderLayout.WEST);
-
-        btnSaveRating.setText("Lưu đánh giá");
-        btnSaveRating.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
-        btnSaveRating.setForeground(new java.awt.Color(36, 52, 72));
-        btnSaveRating.setOpaque(true);
-        btnSaveRating.setBorder(javax.swing.BorderFactory.createCompoundBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(208, 218, 230)), javax.swing.BorderFactory.createEmptyBorder(7, 15, 7, 15)));
-        btnSaveRating.addActionListener(this::btnSaveRatingActionPerformed);
-        pnlDoctorRating.add(btnSaveRating, java.awt.BorderLayout.EAST);
+        lblRatingValue.setText("Chưa có đánh giá");
+        lblRatingValue.setFont(new java.awt.Font("Segoe UI", 0, 14));
+        lblRatingValue.setForeground(new java.awt.Color(36, 52, 72));
+        lblRatingValue.setToolTipText("Điểm trung bình từ các lượt khám đã hoàn tất");
+        pnlDoctorRating.add(lblRatingValue, java.awt.BorderLayout.CENTER);
 
         pnlStatusAndRating.add(pnlDoctorRating, java.awt.BorderLayout.EAST);
 
@@ -701,23 +694,16 @@ public class DoctorPanel extends javax.swing.JPanel {
                 deletedId -> loadDoctors(txtDoctorsKeyword.getText(), null));
     }//GEN-LAST:event_btnDeleteDoctorActionPerformed
 
-    private void btnSaveRatingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveRatingActionPerformed
-        if (selectedDoctorId == null) return;
-        String id = selectedDoctorId;
-        Integer rating = cboRating.getSelectedIndex() == 0 ? null : cboRating.getSelectedIndex();
-        runTask(() -> { doctorService.updateDoctorRating(id, rating); return id; },
-                savedId -> loadDoctors(txtDoctorsKeyword.getText(), savedId));
-    }//GEN-LAST:event_btnSaveRatingActionPerformed
+
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAddDoctor;
     private javax.swing.JButton btnDeleteDoctor;
     private javax.swing.JButton btnEditDoctor;
     private javax.swing.JButton btnRefreshDoctors;
-    private javax.swing.JButton btnSaveRating;
     private javax.swing.JButton btnSearchDoctors;
     private javax.swing.JComboBox cboGender;
-    private javax.swing.JComboBox cboRating;
+    private javax.swing.JLabel lblRatingValue;
     private javax.swing.JCheckBox chkAcceptsAppointments;
     private javax.swing.JCheckBox chkOnDuty;
     private javax.swing.JLabel lblDateOfBirthCaption;

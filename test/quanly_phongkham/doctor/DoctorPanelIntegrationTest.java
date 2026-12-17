@@ -34,12 +34,9 @@ public class DoctorPanelIntegrationTest {
             onEdt(() -> { text("txtFullName").setText("QA panel updated"); button("btnEditDoctor").doClick(); return null; });
             awaitIdle();
             check(service.findDoctorById(id).fullName().equals("QA panel updated"), "Edit button persists to MySQL");
-            onEdt(() -> { ((JComboBox<?>) field("cboRating")).setSelectedIndex(5); button("btnSaveRating").doClick(); return null; });
-            awaitIdle();
-            check(service.findDoctorById(id).rating() == 5, "Rating button persists five stars");
-            onEdt(() -> { ((JComboBox<?>) field("cboRating")).setSelectedIndex(0); button("btnSaveRating").doClick(); return null; });
-            awaitIdle();
-            check(service.findDoctorById(id).rating() == null, "Rating button can clear a rating");
+            check(service.findDoctorById(id).rating()==null, "General editing leaves unrated doctor unchanged");
+            check(onEdt(() -> ((JLabel)field("lblRatingValue")).getText().equals("Chưa có đánh giá")), "Rating is displayed as a read-only label");
+            check(java.util.Arrays.stream(panel.getClass().getDeclaredFields()).noneMatch(f -> f.getName().equals("btnSaveRating") || f.getName().equals("cboRating")), "No administrator rating controls remain");
             onEdt(() -> { text("txtDoctorsKeyword").setText(id); button("btnSearchDoctors").doClick(); return null; });
             awaitIdle();
             check(onEdt(() -> ((JTable) field("tblDoctors")).getRowCount() == 1), "Search displays database results");
@@ -48,7 +45,7 @@ public class DoctorPanelIntegrationTest {
             check(onEdt(() -> text("txtDoctorId").getText().isEmpty()
                     && text("txtDoctorId").isEditable() && button("btnAddDoctor").isEnabled()), "Refresh prepares a new record");
             check(onEdt(() -> !button("btnEditDoctor").isEnabled()
-                    && !button("btnDeleteDoctor").isEnabled() && !button("btnSaveRating").isEnabled()), "Selection actions require a selected doctor");
+                    && !button("btnDeleteDoctor").isEnabled()), "Selection actions require a selected doctor");
         } finally {
             // The generated ID belongs exclusively to this test.
             if (new quanly_phongkham.dao.doctor.DoctorDao().findDoctorById(id) != null) service.deleteDoctor(id);

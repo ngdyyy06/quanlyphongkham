@@ -21,13 +21,12 @@ Không có chuyên khoa hoặc địa chỉ bác sĩ. `Doctor` là Java record, 
 | `getAllDoctors()` | `List<Doctor>` lấy mới từ MySQL. |
 | `searchDoctors(String keyword)` | Tìm một phần mã hoặc tên, không phân biệt hoa thường; null/rỗng trả toàn bộ. `%`/`_` được tìm như văn bản. |
 | `findDoctorById(String doctorId)` | Bác sĩ hiện tại, báo lỗi nếu không tồn tại. |
-| `createDoctor(DoctorInput input)` | Thêm bác sĩ, số sao ban đầu NULL. |
-| `updateDoctor(String originalDoctorId, DoctorInput input)` | Sửa thông tin và trạng thái, không đổi mã hoặc ghi đè số sao đã lưu. |
-| `deleteDoctor(String doctorId)` | Chỉ xóa bác sĩ không được bệnh nhân/hóa đơn tham chiếu. |
+| `createDoctor(DoctorInput input)` | Thêm bác sĩ, chưa có đánh giá. |
+| `updateDoctor(String originalDoctorId, DoctorInput input)` | Sửa thông tin và trạng thái, không đổi mã; không nhận tham số đánh giá. |
+| `deleteDoctor(String doctorId)` | Chỉ xóa bác sĩ không được bệnh nhân/hóa đơn/lịch làm việc tham chiếu. |
 | `getAvailableDoctors()` | Danh sách `DoctorOption` đang nhận khám. |
 | `updateAppointmentStatus(String doctorId, boolean acceptsAppointments)` | Đổi nhận/ngừng nhận khám, giữ nguyên trạng thái trực và số sao. |
 | `updateOnDutyStatus(String doctorId, boolean onDuty)` | Đổi đang/không trực, giữ nguyên trạng thái nhận khám và số sao. |
-| `updateDoctorRating(String doctorId, Integer rating)` | Lưu một số sao nguyên 1–5; truyền null để xóa đánh giá về chưa đánh giá. |
 | `countAvailableDoctors()` | `long`, số bác sĩ đang nhận khám. |
 | `countOnDutyDoctors()` | `long`, số bác sĩ đang trực, dùng cho thống kê phòng khám. |
 | `hasClinicalRecords(String doctorId)` | Kiểm tra có hồ sơ khám hoặc hóa đơn liên kết hay chưa. |
@@ -73,25 +72,26 @@ Mã bắt buộc gồm 1–20 chữ không dấu, chữ số, `_` hoặc `-`; kh
 
 Form chỉ có mã, tên, liên hệ và nhận khám vẫn dùng được: các trường tùy chọn khác truyền null khi thêm. Khi sửa phải giữ giá trị `onDuty` hiện tại nếu form chưa có checkbox đang trực.
 
-## Đánh giá và thao tác theo mã
+## Điểm đánh giá và thao tác theo mã
 
 ```java
-doctorService.updateDoctorRating(selectedDoctorId, selectedStars); // Integer 1..5
 doctorService.updateAppointmentStatus(selectedDoctorId, false);
 doctorService.updateOnDutyStatus(selectedDoctorId, true);
 long available = doctorService.countAvailableDoctors();
 long onDutyCount = doctorService.countOnDutyDoctors();
 ```
 
-Số sao không phải điểm trung bình và không có bình luận. Thao tác đánh giá riêng nên sửa tên/liên hệ sẽ giữ số sao đã lưu. Nếu người dùng Hủy hộp thoại, giao diện không gọi hàm cập nhật.
+Điểm hiện là BigDecimal trung bình từ ReviewService sau các lịch COMPLETED, có ratingCount và nhận xét. DoctorPanel chỉ đọc điểm bằng ratingText(). Admin không được nhập, chỉnh hoặc xóa điểm. Customer gửi một review cho mỗi lần khám của chính mình.
 
 Lấy mã từ dòng đã chọn sau khi chuyển `convertRowIndexToModel` nếu JTable có sắp xếp/lọc. `originalDoctorId` lấy từ bản ghi được mở, không lấy lại từ ô mã đang cho phép chỉnh sửa. TV1 xác nhận trước khi gọi xóa. Chạy truy vấn trên SwingWorker để không làm đứng giao diện.
 
 Bác sĩ đã có liên kết bị chặn xóa; dùng ngừng nhận khám để giữ thông tin cũ. Backend và khóa ngoại cùng bảo vệ ràng buộc này.
 
-`ValidationException.getField()` trả các mã: `doctor`, `doctorId`, `fullName`, `dateOfBirth`, `gender`, `phoneNumber`, `email`, `rating`, `clinicId`. Lỗi kết nối/truy vấn còn lại là `SQLException`.
+`ValidationException.getField()` trả các mã: `doctor`, `doctorId`, `fullName`, `dateOfBirth`, `gender`, `phoneNumber`, `email`, `clinicId`. Lỗi kết nối/truy vấn còn lại là `SQLException`.
 
 ## Kiểm tra MySQL
+
+Các Service hiện yêu cầu phiên ADMIN. Dùng tools/verify.ps1 hoặc AuthenticatedRegressionTest để chạy test cũ trong phiên đã xác thực; xem validation.md.
 
 Sau khi build, chạy từ thư mục project:
 

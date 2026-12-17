@@ -460,9 +460,17 @@ public class InvoiceDialog extends javax.swing.JDialog {
     private void btnPrintPdfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPrintPdfActionPerformed
         if (invoiceId == null) return;
         java.nio.file.Path path = ViewTasks.choosePdf(this, invoiceId);
-        if (path != null) tasks.run(() -> invoiceService.exportInvoicePdf(invoiceId, path), saved ->
+        if (path != null) tasks.run(() -> exportAuthorized(path), saved ->
                 javax.swing.JOptionPane.showMessageDialog(this, "Đã lưu PDF: " + saved.toAbsolutePath()));
     }//GEN-LAST:event_btnPrintPdfActionPerformed
+
+
+    private java.nio.file.Path exportAuthorized(java.nio.file.Path output) throws Exception {
+        if (quanly_phongkham.common.session.Session.getAccount().role()==quanly_phongkham.model.account.Role.CUSTOMER) {
+            return new quanly_phongkham.service.invoice.CustomerInvoiceService().export(invoiceId,output);
+        }
+        return invoiceService.exportInvoicePdf(invoiceId,output);
+    }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnCloseInvoice;
