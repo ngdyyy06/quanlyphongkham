@@ -24,7 +24,7 @@ import quanly_phongkham.view.common.UiValues;
 public class DoctorDirectoryPanel extends javax.swing.JPanel {
 
     private final ViewTasks tasks=new ViewTasks(this,busy->UiValues.buttons(this,!busy));
-    public DoctorDirectoryPanel() {initComponents();if(!java.beans.Beans.isDesignTime()) ViewTasks.reloadWhenShown(this,()->reload());}
+    public DoctorDirectoryPanel() {initComponents();if(!java.beans.Beans.isDesignTime()) {CustomerStyle.page(this,pnlHeader,lblTitle,scrContent,pnlFields,"Tìm bác sĩ và xem lịch nhận khám");ViewTasks.reloadWhenShown(this,()->reload());}}
     private void reload() {
         String keyword=txtKeyword.getText();
         tasks.run(()->new DirectoryService().search(keyword),rows->{

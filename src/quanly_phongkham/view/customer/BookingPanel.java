@@ -25,7 +25,7 @@ public class BookingPanel extends javax.swing.JPanel {
 
     private String preferredDoctor;
     private final ViewTasks tasks=new ViewTasks(this,busy->UiValues.buttons(this,!busy));
-    public BookingPanel() {initComponents();if(!java.beans.Beans.isDesignTime()) ViewTasks.reloadWhenShown(this,()->loadDoctors());}
+    public BookingPanel() {initComponents();if(!java.beans.Beans.isDesignTime()) {CustomerStyle.page(this,pnlHeader,lblTitle,scrContent,pnlFields,"Chọn bác sĩ, ngày và khung giờ phù hợp");ViewTasks.reloadWhenShown(this,()->loadDoctors());}}
     public void selectDoctor(String id) {preferredDoctor=id;loadDoctors();}
     private void loadDoctors() {
         tasks.run(()->new DirectoryService().search(""),rows->{

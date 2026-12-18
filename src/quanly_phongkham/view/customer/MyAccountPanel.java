@@ -25,16 +25,116 @@ public class MyAccountPanel extends javax.swing.JPanel {
 
     private final ViewTasks tasks=new ViewTasks(this,busy->UiValues.buttons(this,!busy));
     private record AccountData(Account account,PatientProfile profile) { }
-    public MyAccountPanel() {initComponents();if(!java.beans.Beans.isDesignTime()) ViewTasks.reloadWhenShown(this,()->reload());}
+    private JLabel lblProfileStatus;
+    public MyAccountPanel() {
+        initComponents();
+        if(!java.beans.Beans.isDesignTime()) {
+            CustomerStyle.page(this,pnlHeader,lblTitle,scrContent,pnlFields,
+                    "Thông tin đăng nhập và hồ sơ khám bệnh của bạn");
+            arrangeAccountCards();
+            ViewTasks.reloadWhenShown(this,()->reload());
+        }
+    }
+    private void arrangeAccountCards() {
+        pnlFields.removeAll();
+        pnlFields.setLayout(new java.awt.BorderLayout(0,16));
+        pnlFields.setBackground(CustomerStyle.PAGE);
+        pnlFields.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+
+        JPanel cards = new JPanel(new java.awt.GridLayout(1,2,16,0));
+        cards.setBackground(CustomerStyle.PAGE);
+        JPanel accountCard = CustomerStyle.section("THÔNG TIN ĐĂNG NHẬP");
+        JPanel profileCard = CustomerStyle.section("HỒ SƠ BỆNH NHÂN");
+        JPanel accountFields = cardFields();
+        JPanel profileFields = cardFields();
+        addField(accountFields,pnlId,pnlIdLabel,txtAccountId);
+        addField(accountFields,pnlEmail,pnlEmailLabel,txtEmail);
+        addField(accountFields,pnlPhone,pnlPhoneLabel,txtPhone);
+        addField(profileFields,pnlPatient,pnlPatientLabel,txtPatientId);
+        addField(profileFields,pnlName,pnlNameLabel,txtName);
+        addField(profileFields,pnlBirth,pnlBirthLabel,txtBirth);
+        addField(profileFields,pnlAddress,pnlAddressLabel,txtAddress);
+        accountCard.add(accountFields,java.awt.BorderLayout.CENTER);
+        profileCard.add(profileFields,java.awt.BorderLayout.CENTER);
+        cards.add(accountCard);
+        cards.add(profileCard);
+        pnlFields.add(cards,java.awt.BorderLayout.NORTH);
+
+        JPanel footer = new JPanel(new java.awt.BorderLayout(0,12));
+        footer.setBackground(CustomerStyle.PAGE);
+        JPanel note = new JPanel(new java.awt.BorderLayout(0,5));
+        note.setBackground(CustomerStyle.STRIP);
+        note.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(CustomerStyle.LINE),
+                javax.swing.BorderFactory.createEmptyBorder(13,16,13,16)));
+        lblProfileStatus = new JLabel("Trạng thái hồ sơ: đang tải");
+        lblProfileStatus.setFont(new java.awt.Font("Segoe UI",java.awt.Font.BOLD,14));
+        lblProfileStatus.setForeground(CustomerStyle.INK);
+        note.add(lblProfileStatus,java.awt.BorderLayout.NORTH);
+        lblGuide.setText("Liên hệ phòng khám để bổ sung hoặc xác minh thông tin hồ sơ.");
+        lblGuide.setFont(new java.awt.Font("Segoe UI",java.awt.Font.PLAIN,13));
+        lblGuide.setForeground(CustomerStyle.MUTED);
+        note.add(lblGuide,java.awt.BorderLayout.CENTER);
+        footer.add(note,java.awt.BorderLayout.NORTH);
+        pnlActions.setBackground(CustomerStyle.PAGE);
+        pnlActions.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT,0,0));
+        btnRefresh.setText("Tải lại");
+        btnRefresh.setBackground(CustomerStyle.BLUE);
+        btnRefresh.setForeground(java.awt.Color.WHITE);
+        btnPassword.setBackground(java.awt.Color.WHITE);
+        btnPassword.setForeground(CustomerStyle.INK);
+        btnPassword.setPreferredSize(new java.awt.Dimension(150,38));
+        btnPassword.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(CustomerStyle.LINE),
+                javax.swing.BorderFactory.createEmptyBorder(9,14,9,14)));
+        pnlActions.removeAll();
+        pnlActions.add(btnRefresh);
+        pnlActions.add(javax.swing.Box.createHorizontalStrut(10));
+        pnlActions.add(btnPassword);
+        footer.add(pnlActions,java.awt.BorderLayout.CENTER);
+        pnlFields.add(footer,java.awt.BorderLayout.CENTER);
+    }
+    private JPanel cardFields() {
+        JPanel fields = new JPanel();
+        fields.setBackground(java.awt.Color.WHITE);
+        fields.setBorder(javax.swing.BorderFactory.createEmptyBorder(2,16,16,16));
+        fields.setLayout(new javax.swing.BoxLayout(fields,javax.swing.BoxLayout.Y_AXIS));
+        return fields;
+    }
+    private void addField(JPanel card, JPanel row, JLabel label, JTextField value) {
+        row.removeAll();
+        row.setBackground(java.awt.Color.WHITE);
+        row.setLayout(new java.awt.BorderLayout(0,6));
+        row.setBorder(javax.swing.BorderFactory.createEmptyBorder(12,0,0,0));
+        row.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE,68));
+        label.setPreferredSize(null);
+        label.setFont(new java.awt.Font("Segoe UI",java.awt.Font.PLAIN,13));
+        label.setForeground(CustomerStyle.MUTED);
+        value.setPreferredSize(new java.awt.Dimension(250,38));
+        value.setBackground(CustomerStyle.STRIP);
+        value.setForeground(CustomerStyle.INK);
+        value.setBorder(javax.swing.BorderFactory.createCompoundBorder(
+                javax.swing.BorderFactory.createLineBorder(CustomerStyle.LINE),
+                javax.swing.BorderFactory.createEmptyBorder(6,10,6,10)));
+        row.add(label,java.awt.BorderLayout.NORTH);
+        row.add(value,java.awt.BorderLayout.CENTER);
+        card.add(row);
+    }
     private void reload() {
         tasks.run(()->{
             Account account=new AccountService().mine();return new AccountData(account,new ProfileService().get(account.accountId()));
         },data->{
             Account a=data.account();PatientProfile p=data.profile();
             txtAccountId.setText(String.valueOf(a.accountId()));txtEmail.setText(a.email());txtPhone.setText(a.phoneNumber());
-            txtPatientId.setText(UiValues.text(p.patientId()));txtName.setText(p.fullName());txtBirth.setText(ViewTasks.date(p.birthDate()));txtAddress.setText(p.address());
+            txtPatientId.setText(p.patientId()==null?"Chưa liên kết":p.patientId());
+            txtName.setText(display(p.fullName()));
+            txtBirth.setText(p.birthDate()==null?"Chưa cập nhật":ViewTasks.date(p.birthDate()));
+            txtAddress.setText(display(p.address()));
+            lblProfileStatus.setText(p.patientId()==null?"Trạng thái hồ sơ: Chưa liên kết":"Trạng thái hồ sơ: Đã liên kết");
         });
     }
+    private String display(String value) { return value==null || value.isBlank()?"Chưa cập nhật":value; }
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
         reload();
     }//GEN-LAST:event_btnRefreshActionPerformed

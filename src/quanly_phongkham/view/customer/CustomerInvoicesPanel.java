@@ -25,7 +25,7 @@ public class CustomerInvoicesPanel extends javax.swing.JPanel {
 
     private final CustomerInvoiceService service=new CustomerInvoiceService();
     private final ViewTasks tasks=new ViewTasks(this,busy->UiValues.buttons(this,!busy));
-    public CustomerInvoicesPanel() {initComponents();if(!java.beans.Beans.isDesignTime()) ViewTasks.reloadWhenShown(this,()->reload());}
+    public CustomerInvoicesPanel() {initComponents();if(!java.beans.Beans.isDesignTime()) {CustomerStyle.page(this,pnlHeader,lblTitle,scrContent,pnlFields,"Xem và xuất các hóa đơn đã được phòng khám chuyển");ViewTasks.reloadWhenShown(this,()->reload());}}
     private void reload() {
         tasks.run(()->service.mine(),rows->{
             UiValues.clear(tblInvoices);
