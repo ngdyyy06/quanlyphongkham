@@ -26,7 +26,7 @@ public class MyAppointmentsPanel extends javax.swing.JPanel {
     private boolean historyOnly;
     private final ViewTasks tasks=new ViewTasks(this,busy->UiValues.buttons(this,!busy));
     private record MineData(List<Appointment> appointments,PatientProfile profile) { }
-    public MyAppointmentsPanel() {initComponents();tblAppointments.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);if(!java.beans.Beans.isDesignTime()) ViewTasks.reloadWhenShown(this,()->reload());}
+    public MyAppointmentsPanel() {initComponents();tblAppointments.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);if(!java.beans.Beans.isDesignTime()) {CustomerStyle.page(this,pnlHeader,lblTitle,scrContent,pnlFields,"Theo dõi lịch hẹn và trạng thái khám bệnh");ViewTasks.reloadWhenShown(this,()->reload());}}
     public void setHistoryOnly(boolean value) {historyOnly=value;if(value) {lblTitle.setText("Lịch sử khám bệnh");btnCancel.setVisible(false);}}
     public void reload() {
         long accountId=Session.require(Role.CUSTOMER).accountId();

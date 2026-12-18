@@ -23,12 +23,57 @@ public class CustomerFrame extends javax.swing.JFrame {
 
     public CustomerFrame() {
         if(!java.beans.Beans.isDesignTime()) Session.require(Role.CUSTOMER);
-        initComponents();pnlHistory.setHistoryOnly(true);UiValues.fit(this);
+        initComponents();
+        pnlHistory.setHistoryOnly(true);
+        if(!java.beans.Beans.isDesignTime()) {
+            styleNavigation();
+            showCard("home");
+        }
+        UiValues.fit(this);
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowClosing(java.awt.event.WindowEvent event) {Session.clear();}
         });
     }
-    private void showCard(String name) {((java.awt.CardLayout)pnlWorkspace.getLayout()).show(pnlWorkspace,name);}
+    private void showCard(String name) {
+        ((java.awt.CardLayout)pnlWorkspace.getLayout()).show(pnlWorkspace,name);
+        javax.swing.JButton[] buttons = {btnHome,btnDoctors,btnBooking,btnAppointments,
+                btnHistory,btnInvoices,btnAccount,btnPassword};
+        String[] cards = {"home","doctors","booking","appointments",
+                "history","invoices","account","password"};
+        for(int i=0;i<buttons.length;i++) {
+            buttons[i].setBackground(cards[i].equals(name)?new java.awt.Color(0x285f96):new java.awt.Color(0x173b62));
+        }
+    }
+    private void styleNavigation() {
+        pnlSidebar.setPreferredSize(new java.awt.Dimension(200,650));
+        pnlSidebar.setBorder(javax.swing.BorderFactory.createEmptyBorder(23,12,17,12));
+        lblBrand.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,8,4,0));
+        javax.swing.JPanel brand = new javax.swing.JPanel(new java.awt.GridLayout(3,1,0,4));
+        brand.setBackground(new java.awt.Color(0x173b62));
+        brand.add(lblBrand);
+        javax.swing.JLabel subtitle = new javax.swing.JLabel("Cổng thông tin khách hàng");
+        subtitle.setFont(new java.awt.Font("Segoe UI",java.awt.Font.PLAIN,12));
+        subtitle.setForeground(new java.awt.Color(0xc7daef));
+        subtitle.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,8,0,0));
+        brand.add(subtitle);
+        javax.swing.JLabel caption = new javax.swing.JLabel("DỊCH VỤ");
+        caption.setFont(new java.awt.Font("Segoe UI",java.awt.Font.BOLD,11));
+        caption.setForeground(new java.awt.Color(0xc7daef));
+        caption.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,8,0,0));
+        brand.add(caption);
+        pnlSidebar.add(brand,java.awt.BorderLayout.NORTH);
+        javax.swing.JButton[] buttons = {btnHome,btnDoctors,btnBooking,btnAppointments,
+                btnHistory,btnInvoices,btnAccount,btnPassword,btnLogout};
+        for(javax.swing.JButton button:buttons) {
+            button.setFont(new java.awt.Font("Segoe UI",java.awt.Font.BOLD,14));
+            button.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
+            button.setPreferredSize(new java.awt.Dimension(168,44));
+            button.setBorder(javax.swing.BorderFactory.createEmptyBorder(0,14,0,10));
+            button.setFocusPainted(false);
+            button.setBackground(new java.awt.Color(0x173b62));
+        }
+        btnLogout.setBackground(new java.awt.Color(0x285f96));
+    }
 
     private void btnHomeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHomeActionPerformed
         showCard("home");

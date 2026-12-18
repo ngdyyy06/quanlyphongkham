@@ -25,7 +25,60 @@ public class CustomerHomePanel extends javax.swing.JPanel {
 
     private final ViewTasks tasks=new ViewTasks(this,busy->UiValues.buttons(this,!busy));
     private record HomeData(Account account,List<Appointment> appointments) { }
-    public CustomerHomePanel() {initComponents();if(!java.beans.Beans.isDesignTime()) ViewTasks.reloadWhenShown(this,()->reload());}
+    public CustomerHomePanel() {
+        initComponents();
+        if(!java.beans.Beans.isDesignTime()) {
+            CustomerStyle.page(this,pnlHeader,lblTitle,scrContent,pnlFields,
+                    "Tổng quan tài khoản và lịch khám của bạn");
+            arrangeHome();
+            ViewTasks.reloadWhenShown(this,()->reload());
+        }
+    }
+    private void arrangeHome() {
+        pnlFields.removeAll();
+        pnlFields.setLayout(new java.awt.BorderLayout(0,16));
+        pnlFields.setBackground(CustomerStyle.PAGE);
+        pnlFields.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+        JPanel sections = new JPanel();
+        sections.setBackground(CustomerStyle.PAGE);
+        sections.setLayout(new javax.swing.BoxLayout(sections,javax.swing.BoxLayout.Y_AXIS));
+
+        JPanel overview = CustomerStyle.section("TỔNG QUAN");
+        overview.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        JPanel details = new JPanel();
+        details.setLayout(new javax.swing.BoxLayout(details,javax.swing.BoxLayout.Y_AXIS));
+        details.setBackground(java.awt.Color.WHITE);
+        details.setBorder(javax.swing.BorderFactory.createEmptyBorder(12,16,18,16));
+        lblWelcome.setFont(new java.awt.Font("Segoe UI",java.awt.Font.BOLD,20));
+        lblWelcome.setForeground(CustomerStyle.INK);
+        for(JLabel label:new JLabel[]{lblWelcome,lblContact,lblSummary}) {
+            label.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+            label.setBorder(javax.swing.BorderFactory.createEmptyBorder(6,0,8,0));
+            details.add(label);
+        }
+        overview.add(details,java.awt.BorderLayout.CENTER);
+        sections.add(overview);
+        sections.add(javax.swing.Box.createVerticalStrut(16));
+
+        JPanel help = CustomerStyle.section("BƯỚC TIẾP THEO");
+        help.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+        JPanel helpText = new JPanel();
+        helpText.setLayout(new javax.swing.BoxLayout(helpText,javax.swing.BoxLayout.Y_AXIS));
+        helpText.setBackground(java.awt.Color.WHITE);
+        helpText.setBorder(javax.swing.BorderFactory.createEmptyBorder(10,16,16,16));
+        for(JLabel label:new JLabel[]{lblGuide,lblInvoiceGuide}) {
+            label.setAlignmentX(java.awt.Component.LEFT_ALIGNMENT);
+            label.setForeground(CustomerStyle.MUTED);
+            label.setBorder(javax.swing.BorderFactory.createEmptyBorder(5,0,7,0));
+            helpText.add(label);
+        }
+        help.add(helpText,java.awt.BorderLayout.CENTER);
+        sections.add(help);
+        pnlFields.add(sections,java.awt.BorderLayout.NORTH);
+        pnlActions.setBackground(CustomerStyle.PAGE);
+        pnlActions.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT,0,0));
+        pnlFields.add(pnlActions,java.awt.BorderLayout.CENTER);
+    }
     private void reload() {
         tasks.run(()->new HomeData(new AccountService().mine(),new AppointmentService().mine()),data->{
             lblContact.setText(data.account().email()+" | "+data.account().phoneNumber());
