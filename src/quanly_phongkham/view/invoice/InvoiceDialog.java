@@ -91,10 +91,10 @@ public class InvoiceDialog extends javax.swing.JDialog {
         pnlClinicIdentity.setBackground(new java.awt.Color(255, 255, 255));
         pnlClinicIdentity.setLayout(new java.awt.GridBagLayout());
 
-        lblClinicName.setText("Tên phòng khám —");
         lblClinicName.setFont(new java.awt.Font("Segoe UI", 1, 19)); // NOI18N
         lblClinicName.setForeground(new java.awt.Color(36, 52, 72));
         lblClinicName.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblClinicName.setText("Phòng khám tư nhân");
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 0;
@@ -104,10 +104,10 @@ public class InvoiceDialog extends javax.swing.JDialog {
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 3, 0);
         pnlClinicIdentity.add(lblClinicName, gridBagConstraints);
 
-        lblClinicAddress.setText("Địa chỉ phòng khám —");
         lblClinicAddress.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
         lblClinicAddress.setForeground(new java.awt.Color(83, 109, 134));
         lblClinicAddress.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblClinicAddress.setText("Số 123 đường Quang Trung Hà Đông");
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 1;
@@ -117,7 +117,7 @@ public class InvoiceDialog extends javax.swing.JDialog {
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 3, 0);
         pnlClinicIdentity.add(lblClinicAddress, gridBagConstraints);
 
-        lblClinicPhoneNumber.setText("Điện thoại phòng khám —");
+        lblClinicPhoneNumber.setText("0987654321");
         lblClinicPhoneNumber.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
         lblClinicPhoneNumber.setForeground(new java.awt.Color(83, 109, 134));
         lblClinicPhoneNumber.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
@@ -148,10 +148,10 @@ public class InvoiceDialog extends javax.swing.JDialog {
         gridBagConstraints.insets = new java.awt.Insets(0, 0, 10, 0);
         pnlReceipt.add(sepReceiptHeader, gridBagConstraints);
 
-        lblInvoiceTitle.setText("HÓA ĐƠN KHÁM BỆNH");
         lblInvoiceTitle.setFont(new java.awt.Font("Segoe UI", 1, 25)); // NOI18N
         lblInvoiceTitle.setForeground(new java.awt.Color(23, 59, 98));
         lblInvoiceTitle.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
+        lblInvoiceTitle.setText("HÓA ĐƠN KHÁM BỆNH");
         gridBagConstraints = new java.awt.GridBagConstraints();
         gridBagConstraints.gridx = 0;
         gridBagConstraints.gridy = 2;
@@ -359,6 +359,8 @@ public class InvoiceDialog extends javax.swing.JDialog {
         scrExaminationFee.setPreferredSize(new java.awt.Dimension(380, 61));
         scrExaminationFee.setMinimumSize(new java.awt.Dimension(180, 61));
 
+        tblExaminationFee.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
+        tblExaminationFee.setForeground(new java.awt.Color(36, 52, 72));
         tblExaminationFee.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {"Phí khám", "—"}
@@ -382,15 +384,12 @@ public class InvoiceDialog extends javax.swing.JDialog {
                 return canEdit [columnIndex];
             }
         });
-        tblExaminationFee.setFont(new java.awt.Font("Segoe UI", 0, 13)); // NOI18N
-        tblExaminationFee.setForeground(new java.awt.Color(36, 52, 72));
-        tblExaminationFee.setGridColor(new java.awt.Color(208, 218, 230));
-        tblExaminationFee.setShowGrid(true);
         tblExaminationFee.setFillsViewportHeight(true);
+        tblExaminationFee.setGridColor(new java.awt.Color(208, 218, 230));
         tblExaminationFee.setRowHeight(26);
         tblExaminationFee.setSelectionBackground(new java.awt.Color(222, 235, 249));
         tblExaminationFee.setSelectionForeground(new java.awt.Color(36, 52, 72));
-        tblExaminationFee.setPreferredScrollableViewportSize(new java.awt.Dimension(576, 61));
+        tblExaminationFee.setShowGrid(true);
         scrExaminationFee.setViewportView(tblExaminationFee);
 
         gridBagConstraints = new java.awt.GridBagConstraints();
@@ -406,10 +405,10 @@ public class InvoiceDialog extends javax.swing.JDialog {
         pnlTotal.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 12, 10, 12));
         pnlTotal.setLayout(new java.awt.BorderLayout());
 
-        lblTotalCaption.setText("TỔNG THANH TOÁN");
         lblTotalCaption.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
         lblTotalCaption.setForeground(new java.awt.Color(36, 52, 72));
-        pnlTotal.add(lblTotalCaption, java.awt.BorderLayout.WEST);
+        lblTotalCaption.setText("TỔNG THANH TOÁN");
+        pnlTotal.add(lblTotalCaption, java.awt.BorderLayout.CENTER);
 
         lblAmount.setText("— VND");
         lblAmount.setFont(new java.awt.Font("Segoe UI", 1, 21)); // NOI18N

@@ -53,6 +53,7 @@ public class AccountDao {
         return new CustomerAccount(account, patientId, patientName);
     }
 
+    // tìm danh sách tài khoản khách hàng trong database theo từ khoá
     public List<CustomerAccount> search(Connection c, String keyword) throws SQLException {
 
         String like = Jdbc.like(keyword);
