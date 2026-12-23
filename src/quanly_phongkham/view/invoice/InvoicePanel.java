@@ -11,34 +11,63 @@ import quanly_phongkham.service.invoice.InvoiceService;
 public class InvoicePanel extends javax.swing.JPanel {
 
     private final InvoiceService invoiceService = new InvoiceService();
+    
+    // chạy tác vụ nền lấy danh sách hoá đơn từ database, trong lúc đấy thì các nút sẽ bị khoá
     private final ViewTasks tasks = new ViewTasks(this, ignored -> updateButtons());
     private List<Invoice> invoices = List.of();
     private String selectedInvoiceId;
     private boolean updatingTable;
 
     public InvoicePanel() {
+    
+        // dòng khở tạo các thành phần giao diện của bảng hoá đơn
         initComponents();
+        
+        // chỉ chạy đoạn code bên trong khi chương trình chạy thật
         if (!java.beans.Beans.isDesignTime()) {
+            
+            // chỉ cho chọn 1 dòng hoá đơn tại 1 thời điểm
             tblInvoices.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
+            
+            // đăng kí xử lí khi lựa chọn trên bảng thay đổi
             tblInvoices.getSelectionModel().addListSelectionListener(e -> {
+                
+                // !e.getValueIsAdjusting(): chờ thao tác chọn dòng ổn định, ví dụ bạn kéo chọn thì chờ thả chuột.
+                // !updatingTable: Đợi bảng điền dữ liệu xong rồi mới xử lý việc chọn hoá đơn
                 if (!e.getValueIsAdjusting() && !updatingTable) selectInvoice();
             });
+            
+            // xử lí tìm kiếm hoá đơn
             txtInvoicesKeyword.addActionListener(this::btnSearchInvoicesActionPerformed);
+            
+            // tự tải lại danh sách hoá đơn khi panel được hiển thị
             ViewTasks.reloadWhenShown(this, () -> loadInvoices(txtInvoicesKeyword.getText(), selectedInvoiceId));
+            
+            // updateButtons(); dùng để đặt trạng thái bật/khóa các nút ngay khi mở panel.
             updateButtons();
+            
+            // đợi render ra full giao diện rồi mới load data danh sách hoá đơn
             SwingUtilities.invokeLater(() -> loadInvoices("", null));
         }
     }
 
-
+    
     private void updateButtons() {
+        
         boolean ready = !tasks.isBusy();
+        
+        // cho tìm kiếm và tải lại khi k bận
         btnSearchInvoices.setEnabled(ready); btnRefreshInvoices.setEnabled(ready);
+        
+        // trạng thái đã chọn khi không bận và đã chọn 1 hoá đơn
         boolean selected = ready && selectedInvoiceId != null;
+        
+        // các nút được dùng khi đủ 2 điều kiện trên
         btnViewInvoice.setEnabled(selected); btnDeleteInvoice.setEnabled(selected);
         btnUpdateIssueDate.setEnabled(selected); btnPrintInvoice.setEnabled(selected);
         txtNewIssueDate.setEnabled(selected); tblInvoices.setEnabled(ready);
     }
+    
     private void displayInvoice(Invoice invoice) {
         selectedInvoiceId = invoice.invoiceId();
         txtInvoiceId.setText(invoice.invoiceId());
@@ -55,8 +84,12 @@ public class InvoicePanel extends javax.swing.JPanel {
         txtNewIssueDate.setText(ViewTasks.date(invoice.issueDate()));
         txtVisitDate.setText(ViewTasks.date(invoice.visitDate()));
         txtAmount.setText(ViewTasks.money(invoice.amount()));
+        
+        // cập nhật lại các nút để tương tác với hoá đơn hiện tại
         updateButtons();
     }
+    
+    // xoá thông tin hoá đơn hiện tại và khoá các nút thao tác
     private void clearDetails() {
         selectedInvoiceId = null;
         for (javax.swing.JTextField field : new javax.swing.JTextField[] { txtInvoiceId, txtPatientId,
@@ -65,15 +98,28 @@ public class InvoicePanel extends javax.swing.JPanel {
                 txtVisitDate, txtAmount }) field.setText("");
         updateButtons();
     }
+    
+    // hàm tìm hoá đơn trong database
     private void loadInvoices(String keyword, String selectId) {
+        
+        // chạy tìm kiếm ở nền
+        // danh sách trả về trong biến records
         tasks.run(() -> invoiceService.searchInvoices(keyword), records -> {
             updatingTable = true;
             try {
+                
+                // lưu danh sách vào biến  invoices của panel
                 invoices = records;
+                
+                // Lấy model của bảng và xoá toàn bộ dòng cũ trên giao diện
                 javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblInvoices.getModel();
                 model.setRowCount(0);
+                
+                // Mỗi hoá đơn được thêm thành một dòng gồm mã, tên bệnh nhân, ngày lập, số tiền.
                 for (Invoice invoice : invoices) model.addRow(new Object[] { invoice.invoiceId(), invoice.patientName(),
                     ViewTasks.date(invoice.issueDate()), ViewTasks.money(invoice.amount()) });
+                
+                // xoá phần chi tiết của hoá đơn trước đó
                 clearDetails();
                 if (selectId != null) for (int row = 0; row < invoices.size(); row++) {
                     if (selectId.equals(invoices.get(row).invoiceId())) {

@@ -11,6 +11,8 @@ public class InvoiceDialog extends javax.swing.JDialog {
     private final ViewTasks tasks = new ViewTasks(this, busy -> this.btnPrintPdf.setEnabled(!busy && invoiceId != null));
 
     public InvoiceDialog(java.awt.Window owner, Invoice invoice) {
+        
+        // gọi constructor để khởi tạo cửa sổ và các thành phần giao diện
         this(owner);
         invoiceId = invoice.invoiceId();
         txtInvoiceId.setText(invoice.invoiceId()); txtPatientId.setText(invoice.patientId());
@@ -19,17 +21,31 @@ public class InvoiceDialog extends javax.swing.JDialog {
         txtVisitDate.setText(ViewTasks.date(invoice.visitDate()));
         lblClinicName.setText(invoice.clinicName()); lblClinicAddress.setText(invoice.clinicAddress());
         lblClinicPhoneNumber.setText(invoice.clinicPhoneNumber()); lblAmount.setText(ViewTasks.money(invoice.amount()) + " VND");
+        
+        // lấy model dữ liệu của bảng phí khám
         javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblExaminationFee.getModel();
         model.setRowCount(0);
         model.addRow(new Object[] {"Khám bệnh", ViewTasks.money(invoice.amount()) + " VND"});
         btnPrintPdf.setEnabled(true);
     }
 
+    // cửa sổ cha mở hộp thoại hoá đơn
     public InvoiceDialog(java.awt.Window owner) {
+        
+        // owner: chỉ định cửa sổ cha của hộp thoại.
+        // APPLICATION_MODAL: khi hộp thoại mở, người dùng phải đóng nó rồi mới thao tác tiếp trên các cửa sổ khác của ứng dụng.
         super(owner, java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        
+        // dòng khở tạo các thành phần giao diện của bảng hoá đơn
         initComponents();
+        
+        
         setMinimumSize(new java.awt.Dimension(620, 648));
+        
+        // đặt bảng hoá đơn ở giữa cửa sổ cha
         setLocationRelativeTo(owner);
+        
+        // khoá nút xuất PDF lúc mới mở hộp thoại, vì dữ liệu chưa được load
         btnPrintPdf.setEnabled(false);
     }
 
@@ -452,20 +468,23 @@ public class InvoiceDialog extends javax.swing.JDialog {
         pack();
     }// </editor-fold>//GEN-END:initComponents
 
+    // hàm xử lí khi bấm đóng hoá đơn
     private void btnCloseInvoiceActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCloseInvoiceActionPerformed
         dispose();
     }//GEN-LAST:event_btnCloseInvoiceActionPerformed
 
     private void btnPrintPdfActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPrintPdfActionPerformed
         if (invoiceId == null) return;
+        
+        // Mở hộp thoại cho người dùng chọn tên và nơi lưu PDF. path là đường dẫn đã chọn.
         java.nio.file.Path path = ViewTasks.choosePdf(this, invoiceId);
         if (path != null) tasks.run(() -> exportAuthorized(path), saved ->
                 javax.swing.JOptionPane.showMessageDialog(this, "Đã lưu PDF: " + saved.toAbsolutePath()));
     }//GEN-LAST:event_btnPrintPdfActionPerformed
 
-
+    // chọn cách xuất PDF theo tài khoản đăng nhập
     private java.nio.file.Path exportAuthorized(java.nio.file.Path output) throws Exception {
-        if (quanly_phongkham.common.session.Session.getAccount().role()==quanly_phongkham.model.account.Role.CUSTOMER) {
+        if (quanly_phongkham.common.session.Session.getAccount().role()== quanly_phongkham.model.account.Role.CUSTOMER) {
             return new quanly_phongkham.service.invoice.CustomerInvoiceService().export(invoiceId,output);
         }
         return invoiceService.exportInvoicePdf(invoiceId,output);

@@ -1493,14 +1493,13 @@
                     </Container>
                     <Component class="javax.swing.JButton" name="btnUpdateIssueDate">
                       <Properties>
-                        <Property name="text" type="java.lang.String" value="S&#x1eed;a ng&#xe0;y l&#x1ead;p"/>
                         <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
                           <Font name="Segoe UI" size="13" style="0"/>
                         </Property>
                         <Property name="foreground" type="java.awt.Color" editor="org.netbeans.beaninfo.editors.ColorEditor">
                           <Color blue="48" green="34" red="24" type="rgb"/>
                         </Property>
-                        <Property name="opaque" type="boolean" value="true"/>
+                        <Property name="text" type="java.lang.String" value="S&#x1eed;a ng&#xe0;y l&#x1ead;p"/>
                         <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
                           <Border info="org.netbeans.modules.form.compat2.border.CompoundBorderInfo">
                             <CompoundBorder>
@@ -1515,6 +1514,7 @@
                             </CompoundBorder>
                           </Border>
                         </Property>
+                        <Property name="opaque" type="boolean" value="true"/>
                       </Properties>
                       <Events>
                         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnUpdateIssueDateActionPerformed"/>
